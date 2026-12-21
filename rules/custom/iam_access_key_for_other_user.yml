@@ -1,0 +1,21 @@
+title: Access key created for a different IAM user
+id: 3c271999-e907-49ad-a670-34be18bd9249
+status: experimental
+description: CreateAccessKey where the caller is not the user receiving the key (cdl.target_is_self is false).
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.t1098.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName: CreateAccessKey
+    cdl.target_is_self: false
+  condition: selection
+falsepositives:
+  - Administrators provisioning keys for service users (known false positive in this lab)
+level: high

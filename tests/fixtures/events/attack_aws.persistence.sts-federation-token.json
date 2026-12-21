@@ -1,0 +1,25 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "IAMUser",
+   "arn": "arn:aws:iam::123456789012:user/stratus-red-team-get-federation-token-user",
+   "accountId": "123456789012",
+   "userName": "stratus-red-team-get-federation-token-user"
+  },
+  "eventTime": "2026-12-22T01:13:00Z",
+  "eventSource": "sts.amazonaws.com",
+  "eventName": "GetFederationToken",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "name": "stratus_red_team",
+   "policy": "{}"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-00000000000d",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

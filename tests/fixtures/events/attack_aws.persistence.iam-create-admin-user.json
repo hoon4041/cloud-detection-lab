@@ -1,0 +1,66 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:06:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateUser",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "userName": "stratus-red-team-malicious-iam-user"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000006",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ },
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:07:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "AttachUserPolicy",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "userName": "stratus-red-team-malicious-iam-user",
+   "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000007",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ },
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:08:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateAccessKey",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "userName": "stratus-red-team-malicious-iam-user"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000008",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

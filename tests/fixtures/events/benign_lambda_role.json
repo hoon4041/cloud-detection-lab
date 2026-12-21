@@ -1,0 +1,24 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:24:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateRole",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "roleName": "cdl-benign-lambda-role",
+   "assumeRolePolicyDocument": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}, \"Action\": \"sts:AssumeRole\"}]}"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000018",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

@@ -1,0 +1,63 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:27:00Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "CreateBucket",
+  "awsRegion": "ap-northeast-2",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "bucketName": "cdl-benign-123456789012-x"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-00000000001b",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ },
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:28:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateUser",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "userName": "cdl-benign-svc"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-00000000001c",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ },
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:29:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "ListUsers",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": null,
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-00000000001d",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

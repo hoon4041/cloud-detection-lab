@@ -1,0 +1,23 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:02:00Z",
+  "eventSource": "cloudtrail.amazonaws.com",
+  "eventName": "DeleteTrail",
+  "awsRegion": "ap-northeast-2",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "name": "arn:aws:cloudtrail:ap-northeast-2:123456789012:trail/stratus-red-team-trail"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000002",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

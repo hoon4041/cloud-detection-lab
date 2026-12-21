@@ -1,0 +1,24 @@
+title: S3 bucket policy grants public or external-account access
+id: 6a1d3e8b-4f27-4c90-b5e3-8d0f2a7c4b96
+status: experimental
+description: PutBucketPolicy whose Allow principals include * or another AWS account.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.exfiltration
+  - attack.t1537
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: s3.amazonaws.com
+    eventName: PutBucketPolicy
+  public:
+    cdl.principal_is_public: true
+  external:
+    cdl.has_external_principal: true
+  condition: selection and (public or external)
+falsepositives:
+  - Intentional public website buckets; approved cross-account sharing
+level: high

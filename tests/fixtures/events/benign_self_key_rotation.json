@@ -1,0 +1,22 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "IAMUser",
+   "arn": "arn:aws:iam::123456789012:user/cdl-benign-svc",
+   "accountId": "123456789012",
+   "userName": "cdl-benign-svc"
+  },
+  "eventTime": "2026-12-22T01:23:00Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateAccessKey",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": null,
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000017",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

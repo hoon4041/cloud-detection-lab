@@ -1,0 +1,20 @@
+title: S3 lifecycle rule set on a bucket (possible CloudTrail log expiry)
+id: f7f4c01b-ed94-43c1-8341-2c674a28c73c
+status: experimental
+description: A lifecycle configuration was written to an S3 bucket. On a trail bucket it can silently expire audit logs.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1562.008
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: s3.amazonaws.com
+    eventName: PutBucketLifecycle
+  condition: selection
+falsepositives:
+  - Storage cost housekeeping on non-log buckets (confirm the bucket is not a trail destination)
+level: medium

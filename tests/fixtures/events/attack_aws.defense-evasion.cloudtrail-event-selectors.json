@@ -1,0 +1,30 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:03:00Z",
+  "eventSource": "cloudtrail.amazonaws.com",
+  "eventName": "PutEventSelectors",
+  "awsRegion": "ap-northeast-2",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "trailName": "arn:aws:cloudtrail:ap-northeast-2:123456789012:trail/stratus-red-team-trail",
+   "eventSelectors": [
+    {
+     "readWriteType": "All",
+     "includeManagementEvents": false,
+     "dataResources": []
+    }
+   ]
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-000000000003",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

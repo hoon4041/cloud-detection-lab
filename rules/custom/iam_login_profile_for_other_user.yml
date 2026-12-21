@@ -1,0 +1,24 @@
+title: Console password created or changed for a different IAM user
+id: b63513b6-24f7-4994-a0d4-6a172cc506d9
+status: experimental
+description: CreateLoginProfile or UpdateLoginProfile by a caller other than the target user.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateLoginProfile
+      - UpdateLoginProfile
+    cdl.target_is_self: false
+  condition: selection
+falsepositives:
+  - Helpdesk password resets
+level: high

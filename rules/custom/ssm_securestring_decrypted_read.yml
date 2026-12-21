@@ -1,0 +1,23 @@
+title: SSM parameters read with decryption
+id: d2b7f4c1-8e3a-4a6d-9f05-1c6e3b8a2d74
+status: experimental
+description: GetParameter or GetParameters with withDecryption=true returns SecureString secrets in clear text.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1555.006
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ssm.amazonaws.com
+    eventName:
+      - GetParameter
+      - GetParameters
+    requestParameters.withDecryption: true
+  condition: selection
+falsepositives:
+  - Applications loading their own configuration at start-up
+level: medium

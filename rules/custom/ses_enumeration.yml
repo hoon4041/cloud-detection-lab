@@ -1,0 +1,22 @@
+title: SES account enumeration
+id: 7f3c9b16-5a2e-4d0b-8c7f-3e1a6d4b9c52
+status: experimental
+description: Read-only SES calls that reveal whether the account can send email and at what quota.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.t1526
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ses.amazonaws.com
+    eventName|startswith:
+      - Get
+      - List
+  condition: selection
+falsepositives:
+  - Console browsing of the SES page
+level: low

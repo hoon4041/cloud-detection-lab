@@ -1,0 +1,23 @@
+title: IAM role trust policy grants an external AWS account
+id: 3b8f1d52-6c0e-4b7a-9a41-2f6d8e0c7a15
+status: experimental
+description: CreateRole or UpdateAssumeRolePolicy with a trust policy principal from another AWS account.
+author: cloud-detection-lab
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateRole
+      - UpdateAssumeRolePolicy
+    cdl.has_external_principal: true
+  condition: selection
+falsepositives:
+  - Approved cross-account access (vendors, other company accounts); maintain an allowlist
+level: high

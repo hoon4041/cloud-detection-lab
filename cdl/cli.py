@@ -8,6 +8,8 @@ import importlib
 # Modules that expose register(subparsers); each sets a `func(args) -> int` default.
 COMMAND_MODULES: list[str] = [
     "cdl.attacks.run",
+    "cdl.lab.leftovers",
+    "cdl.benign.scenarios",
 ]
 
 

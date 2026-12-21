@@ -14,3 +14,8 @@ def test_finds_secret_key_assignment():
 
 def test_ignores_documentation_placeholders():
     assert scan_text("123456789012 111111111111 AKIAIOSFODNN7EXAMPLE") == []
+
+
+def test_ignores_stratus_fictitious_external_account():
+    # Public, fictitious account used by Stratus Red Team detonations.
+    assert scan_text("arn:aws:iam::193672423079:root") == []

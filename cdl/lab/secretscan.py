@@ -12,7 +12,8 @@ PATTERNS = [
     ("account id", re.compile(r"\b\d{12}\b")),
     ("secret access key", re.compile(r"aws_secret_access_key\s*=", re.IGNORECASE)),
 ]
-ALLOWED = {"123456789012", "111111111111", "AKIAIOSFODNN7EXAMPLE"}
+# Documentation placeholders and the public fictitious account Stratus Red Team uses.
+ALLOWED = {"123456789012", "111111111111", "AKIAIOSFODNN7EXAMPLE", "193672423079"}
 
 
 def scan_text(text: str) -> list[str]:

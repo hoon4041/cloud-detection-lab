@@ -1,0 +1,140 @@
+# Stratus Red Team techniques for phase 1.
+# prerequisites/key_events: from https://stratus-red-team.cloud/attack-techniques/AWS/<id>/ (read 2026-12-21).
+# attack_id: from the page when given; marked "(assigned)" in a comment when the page lists only a tactic.
+# free_confirmed: set to true YOURSELF only after checking the cost note (docs/runbook.md step 8).
+#   `python -m cdl detonate` refuses any technique that is not free_confirmed.
+
+aws.defense-evasion.cloudtrail-stop:
+  attack_id: T1562.008
+  tactic: Defense Evasion
+  key_events: [StopLogging]
+  prerequisites: CloudTrail trail + S3 bucket for its logs
+  cost: First trail copy of management events is free; S3 storage for a few minutes of logs is a fraction of a cent.
+  phase: 1
+  free_confirmed: false
+
+aws.defense-evasion.cloudtrail-delete:
+  attack_id: T1562.008
+  tactic: Defense Evasion
+  key_events: [DeleteTrail]
+  prerequisites: CloudTrail trail + S3 bucket for its logs
+  cost: Same as cloudtrail-stop.
+  phase: 1
+  free_confirmed: false
+
+aws.defense-evasion.cloudtrail-event-selectors:
+  attack_id: T1562.008
+  tactic: Defense Evasion
+  key_events: [PutEventSelectors]
+  prerequisites: CloudTrail trail + S3 bucket for its logs
+  cost: Same as cloudtrail-stop.
+  phase: 1
+  free_confirmed: false
+
+aws.defense-evasion.cloudtrail-lifecycle-rule:
+  attack_id: T1562.008
+  tactic: Defense Evasion
+  key_events: [PutBucketLifecycle]
+  prerequisites: CloudTrail trail logging to an S3 bucket
+  cost: Same as cloudtrail-stop.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.iam-backdoor-user:
+  attack_id: T1098.001
+  tactic: Persistence
+  key_events: [CreateAccessKey]
+  prerequisites: IAM user (target, different from the caller)
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.iam-create-admin-user:
+  attack_id: T1136.003
+  tactic: Persistence
+  key_events: [CreateUser, AttachUserPolicy, CreateAccessKey]
+  prerequisites: none
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.iam-create-user-login-profile:
+  attack_id: T1098.001
+  tactic: Persistence
+  key_events: [CreateLoginProfile]
+  prerequisites: IAM user (target, different from the caller)
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.iam-backdoor-role:
+  attack_id: T1098.003
+  tactic: Persistence
+  key_events: [UpdateAssumeRolePolicy]
+  prerequisites: IAM role; detonation adds external account 193672423079 to its trust policy
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.iam-create-backdoor-role:
+  attack_id: T1098.003
+  tactic: Persistence
+  key_events: [CreateRole, AttachRolePolicy]
+  prerequisites: none; creates a role trusting external account 193672423079 with AdministratorAccess (capped by an AWSDenyAll boundary)
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.persistence.sts-federation-token:
+  attack_id: T1098.001
+  tactic: Persistence
+  key_events: [GetFederationToken]
+  prerequisites: IAM user with access keys
+  cost: IAM and STS are free.
+  phase: 1
+  free_confirmed: false
+
+aws.privilege-escalation.iam-update-user-login-profile:
+  attack_id: T1098  # (assigned) page lists the tactic only
+  tactic: Privilege Escalation
+  key_events: [UpdateLoginProfile]
+  prerequisites: IAM user with a login profile
+  cost: IAM is free.
+  phase: 1
+  free_confirmed: false
+
+aws.exfiltration.s3-backdoor-bucket-policy:
+  attack_id: T1537  # (assigned) page lists the tactic only
+  tactic: Exfiltration
+  key_events: [PutBucketPolicy]
+  prerequisites: S3 bucket; detonation grants read to external account 193672423079
+  cost: Empty S3 bucket is free.
+  phase: 1
+  free_confirmed: false
+
+aws.credential-access.ssm-retrieve-securestring-parameters:
+  attack_id: T1555.006  # (assigned) page lists the tactic only
+  tactic: Credential Access
+  key_events: [GetParameters, GetParameter]
+  prerequisites: Many SSM SecureString parameters (detonation reads 30)
+  cost: Standard parameters are free; SecureString uses the AWS-managed key. Check KMS API request pricing (small volume is within the free request tier).
+  phase: 1
+  free_confirmed: false
+
+aws.credential-access.secretsmanager-retrieve-secrets:
+  attack_id: T1555.006  # (assigned) page lists the tactic only
+  tactic: Credential Access
+  key_events: [GetSecretValue]
+  prerequisites: Several Secrets Manager secrets
+  cost: NOT free — Secrets Manager bills per secret per month (prorated) plus API calls. Expect a few cents if cleaned up the same day. Decide before confirming.
+  phase: 1
+  free_confirmed: false
+
+aws.discovery.ses-enumerate:
+  attack_id: T1526  # (assigned) page lists the tactic only
+  tactic: Discovery
+  key_events: [GetAccountSendingEnabled, GetSendQuota, ListIdentities]
+  prerequisites: none
+  cost: Read-only SES API calls are free.
+  phase: 1
+  free_confirmed: false

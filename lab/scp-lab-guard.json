@@ -1,0 +1,48 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOutsideLabRegions",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:*",
+        "sts:*",
+        "organizations:*",
+        "budgets:*",
+        "support:*",
+        "cloudfront:*",
+        "route53:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": ["ap-northeast-2", "us-east-1"]
+        }
+      }
+    },
+    {
+      "Sid": "DenyCostlyServices",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:CreateVolume",
+        "ec2:CreateNatGateway",
+        "rds:*",
+        "sagemaker:*",
+        "bedrock:*",
+        "eks:*",
+        "redshift:*",
+        "es:*",
+        "elasticloadbalancing:*",
+        "lambda:CreateFunction"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyLeaveOrg",
+      "Effect": "Deny",
+      "Action": ["organizations:LeaveOrganization"],
+      "Resource": "*"
+    }
+  ]
+}

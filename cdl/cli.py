@@ -12,6 +12,7 @@ COMMAND_MODULES: list[str] = [
     "cdl.benign.scenarios",
     "cdl.collector.lookup",
     "cdl.engine.detect",
+    "cdl.eval.metrics",
 ]
 
 

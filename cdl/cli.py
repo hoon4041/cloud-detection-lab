@@ -11,6 +11,7 @@ COMMAND_MODULES: list[str] = [
     "cdl.lab.leftovers",
     "cdl.benign.scenarios",
     "cdl.collector.lookup",
+    "cdl.engine.detect",
 ]
 
 

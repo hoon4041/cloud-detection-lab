@@ -10,6 +10,7 @@ COMMAND_MODULES: list[str] = [
     "cdl.attacks.run",
     "cdl.lab.leftovers",
     "cdl.benign.scenarios",
+    "cdl.collector.lookup",
 ]
 
 

@@ -13,6 +13,7 @@ COMMAND_MODULES: list[str] = [
     "cdl.collector.lookup",
     "cdl.engine.detect",
     "cdl.eval.metrics",
+    "cdl.eval.report",
 ]
 
 

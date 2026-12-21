@@ -100,25 +100,25 @@ cloud-detection-lab/
 ```python
 # tests/test_models.py
 def test_principal_key_assumed_role():
-    a = principal_key("arn:aws:sts::210987654321:assumed-role/lab-attacker/botocore-session-1")
-    b = principal_key("arn:aws:sts::210987654321:assumed-role/lab-attacker/aws-go-sdk-99")
+    a = principal_key("arn:aws:sts::123456789012:assumed-role/lab-attacker/botocore-session-1")
+    b = principal_key("arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-99")
     assert a == b == "assumed-role/lab-attacker"
 
 def test_principal_key_user_and_root():
-    assert principal_key("arn:aws:iam::210987654321:user/alice") == "user/alice"
-    assert principal_key("arn:aws:iam::210987654321:root") == "root"
+    assert principal_key("arn:aws:iam::123456789012:user/alice") == "user/alice"
+    assert principal_key("arn:aws:iam::123456789012:root") == "root"
 
 def test_runrecord_roundtrip_keeps_utc():
     t0 = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
     r = RunRecord("r1", "attack", "aws.persistence.iam-backdoor-user",
-                  "arn:aws:sts::210987654321:assumed-role/lab-attacker/s",
+                  "arn:aws:sts::123456789012:assumed-role/lab-attacker/s",
                   {"detonate": (t0, t0 + timedelta(seconds=5))}, "ok")
     back = RunRecord.from_json(r.to_json())
     assert back == r and back.phases["detonate"][0].tzinfo is not None
 
 # tests/test_secretscan.py
 def test_finds_access_key_and_account_id():
-    found = scan_text("key=AKIAABCDEFGHIJKLMNOP acct 210987654321")
+    found = scan_text(f"key={key} acct {acct}")  # key, acct built at runtime
     assert len(found) == 2
 
 def test_ignores_documentation_placeholders():
@@ -388,12 +388,12 @@ def test_enrich_handles_policy_shapes(principal):
         assert enrich(rec)["cdl"]["principal_is_public"] is True
 
 def test_external_account_detected():
-    rec = trust_policy_event(principal={"AWS": "arn:aws:iam::999988887777:root"}, recipient="210987654321")
-    assert enrich(rec)["cdl"]["external_accounts"] == ["999988887777"]
+    rec = trust_policy_event(principal={"AWS": "arn:aws:iam::111111111111:root"}, recipient="123456789012")
+    assert enrich(rec)["cdl"]["external_accounts"] == ["111111111111"]
 
 def test_enrich_null_request_parameters():
     rec = {"eventName": "ListUsers", "requestParameters": None,
-           "userIdentity": {"arn": "arn:aws:iam::210987654321:user/a"}, "recipientAccountId": "210987654321"}
+           "userIdentity": {"arn": "arn:aws:iam::123456789012:user/a"}, "recipientAccountId": "123456789012"}
     out = enrich(rec)["cdl"]
     assert out["principal_is_public"] is False and out["target_is_self"] is None
 
@@ -501,7 +501,7 @@ def test_non_cloudtrail_logsource_rejected(tmp_path): ...
 
 - [ ] **Step 1: 테스트 작성**
   - 고정 이벤트(`tests/fixtures/events/`):
-    - `attack_*.json`: 15개 기법 각각의 핵심 이벤트. Stratus 문서와 CloudTrail 공식 예시를 보고 가명 계정 `210987654321`로 만든다.
+    - `attack_*.json`: 15개 기법 각각의 핵심 이벤트. Stratus 문서와 CloudTrail 공식 예시를 보고 가명 계정 `123456789012`로 만든다.
     - `benign_*.json`: Task 4 정상 시나리오의 닮은꼴 이벤트(자기 키 교체, lambda 신뢰 역할, 같은 계정 버킷 정책)
   - 테스트:
 
@@ -596,8 +596,8 @@ def test_alert_fields_from_event():
 
 ```python
 def test_label_matches_any_session_of_role():
-    ev = event(arn="arn:aws:sts::210987654321:assumed-role/lab-attacker/aws-go-sdk-1", t=T_DET + s(1))
-    assert label_event(ev, [attack_run(principal="arn:aws:sts::210987654321:assumed-role/lab-attacker/botocore-9")]) == ("attack", "r1")
+    ev = event(arn="arn:aws:sts::123456789012:assumed-role/lab-attacker/aws-go-sdk-1", t=T_DET + s(1))
+    assert label_event(ev, [attack_run(principal="arn:aws:sts::123456789012:assumed-role/lab-attacker/botocore-9")]) == ("attack", "r1")
 
 def test_warmup_events_are_setup_not_attack(): ...
 def test_event_outside_windows_unlabeled(): ...

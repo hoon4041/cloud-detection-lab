@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cdl"
+version = "0.1.0"
+description = "Cloud attack & detection lab: Stratus Red Team -> CloudTrail -> Sigma"
+requires-python = ">=3.12"
+dependencies = ["boto3", "pySigma", "PyYAML"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["cdl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

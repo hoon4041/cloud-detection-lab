@@ -1,0 +1,10 @@
+# Copy to lab.toml (git-ignored) and fill in real values.
+management_account_id = "111111111111"
+lab_account_id = "123456789012"
+attacker_profile = "lab-attacker"
+admin_profile = "lab-admin"
+lab_region = "ap-northeast-2"
+global_region = "us-east-1"
+# How to invoke Stratus Red Team, e.g. ["stratus"] or ["wsl", "stratus"]
+stratus_cmd = ["stratus"]
+resource_prefixes = ["stratus-red-team", "cdl-benign"]

@@ -28,3 +28,11 @@ def test_ignores_documentation_placeholders():
 def test_ignores_stratus_fictitious_external_account():
     # Public, fictitious account used by Stratus Red Team detonations.
     assert scan_text("arn:aws:iam::193672423079:root") == []
+
+
+def test_ignores_uuid_tail_digits():
+    assert scan_text("id: 5f2c3a4e-0000-4000-8000-" + "0000000000" + "01") == []
+
+
+def test_still_finds_account_id_inside_resource_name():
+    assert len(scan_text("bucket cdl-benign-" + "2109876" + "54321" + "-x")) == 1

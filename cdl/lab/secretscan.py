@@ -18,7 +18,11 @@ ALLOWED = {"123456789012", "AKIAIOSFODNN7EXAMPLE", "193672423079"}
 REPEATED_DIGITS = re.compile(r"(\d)\1{11}")
 
 
+UUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+
+
 def scan_text(text: str) -> list[str]:
+    text = UUID.sub("<uuid>", text)  # a UUID's last group can be 12 digits
     found = []
     for label, pattern in PATTERNS:
         for m in pattern.finditer(text):

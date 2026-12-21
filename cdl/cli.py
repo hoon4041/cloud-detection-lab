@@ -6,7 +6,9 @@ import argparse
 import importlib
 
 # Modules that expose register(subparsers); each sets a `func(args) -> int` default.
-COMMAND_MODULES: list[str] = []
+COMMAND_MODULES: list[str] = [
+    "cdl.attacks.run",
+]
 
 
 def build_parser() -> argparse.ArgumentParser:

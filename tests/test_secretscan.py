@@ -9,7 +9,16 @@ def test_finds_access_key_and_account_id():
 
 
 def test_finds_secret_key_assignment():
-    assert len(scan_text("aws_secret" + "_access_key = abc")) == 1
+    secret = "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "0123456789"
+    assert len(scan_text("aws_secret" + "_access_key = " + secret)) == 1
+
+
+def test_ignores_dummy_secret_kwarg():
+    assert scan_text('boto3.client("sts", aws_secret' + '_access_key="y")') == []
+
+
+def test_ignores_repeated_digit_placeholder_ids():
+    assert scan_text("222222222222 999999999999") == []
 
 
 def test_ignores_documentation_placeholders():

@@ -10,18 +10,22 @@ from pathlib import Path
 PATTERNS = [
     ("access key id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("account id", re.compile(r"\b\d{12}\b")),
-    ("secret access key", re.compile(r"aws_secret_access_key\s*=", re.IGNORECASE)),
+    # Only a real-looking 40-char secret value, not dummy test kwargs like ="y".
+    ("secret access key", re.compile(r"aws_secret_access_key\s*[=:]\s*[\"']?[A-Za-z0-9/+]{40}", re.IGNORECASE)),
 ]
 # Documentation placeholders and the public fictitious account Stratus Red Team uses.
-ALLOWED = {"123456789012", "111111111111", "AKIAIOSFODNN7EXAMPLE", "193672423079"}
+ALLOWED = {"123456789012", "AKIAIOSFODNN7EXAMPLE", "193672423079"}
+REPEATED_DIGITS = re.compile(r"(\d)\1{11}")
 
 
 def scan_text(text: str) -> list[str]:
     found = []
     for label, pattern in PATTERNS:
         for m in pattern.finditer(text):
-            if m.group(0) not in ALLOWED:
-                found.append(f"{label}: {m.group(0)[:6]}...")
+            value = m.group(0)
+            if value in ALLOWED or REPEATED_DIGITS.fullmatch(value):
+                continue
+            found.append(f"{label}: {value[:6]}...")
     return found
 
 

@@ -38,9 +38,14 @@ def test_benign_lookalikes_trigger_no_custom_rule():
     assert hits(BENIGN) == []
 
 
-def test_admin_provisioning_key_is_a_known_false_positive():
+@pytest.mark.parametrize("stem, rule", [
     # An admin issuing a key to a service user looks exactly like iam-backdoor-user in CloudTrail.
-    assert hits(fixture_events("knownfp_admin_provisions_key")) == ["iam_access_key_for_other_user"]
+    ("knownfp_admin_provisions_key", "iam_access_key_for_other_user"),
+    # A role trusted by another account of the same organization looks like a backdoor role.
+    ("knownfp_org_trust_role", "iam_role_trusts_external_account"),
+])
+def test_known_false_positives_still_fire(stem, rule):
+    assert hits(fixture_events(stem)) == [rule]
 
 
 def expected_count_from_source():

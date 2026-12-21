@@ -13,11 +13,15 @@ MGMT = "111111111111"
 class FakeSession:
     """Stands in for boto3.Session: hands out pre-stubbed clients by service name."""
 
-    def __init__(self, clients):
+    def __init__(self, clients, credentials=None):
         self.clients = clients
+        self.credentials = credentials
 
     def client(self, name, **_):
         return self.clients[name]
+
+    def get_credentials(self):
+        return self.credentials
 
 
 def stubbed_client(service, region="ap-northeast-2"):

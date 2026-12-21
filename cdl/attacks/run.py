@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,9 +35,32 @@ def verify_lab_identity(session, cfg: LabConfig) -> str:
     return ident["Arn"]
 
 
+CRED_VARS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_REGION", "AWS_DEFAULT_REGION")
+
+
+def build_stratus_env(base: Mapping[str, str], creds, region: str) -> dict[str, str]:
+    """Child env carrying exactly the verified credentials.
+
+    Any inherited AWS_* variable (keys, profiles, role settings) is dropped: the Go SDK inside Stratus
+    would otherwise prefer env keys over a profile and could act in a different account than the one
+    verify_lab_identity() checked. WSLENV forwards the variables when stratus_cmd runs through WSL.
+    """
+    env = {k: v for k, v in base.items() if not k.upper().startswith("AWS_")}
+    frozen = creds.get_frozen_credentials()
+    env["AWS_ACCESS_KEY_ID"] = frozen.access_key
+    env["AWS_SECRET_ACCESS_KEY"] = frozen.secret_key
+    if frozen.token:
+        env["AWS_SESSION_TOKEN"] = frozen.token
+    env["AWS_REGION"] = env["AWS_DEFAULT_REGION"] = region
+    forwarded = [v for v in CRED_VARS if v in env]
+    existing = [v for v in env.get("WSLENV", "").split(":") if v and v.split("/")[0] not in CRED_VARS]
+    env["WSLENV"] = ":".join(existing + forwarded)
+    return env
+
+
 def _subprocess_runner(stratus_cmd: list[str]) -> Runner:
     def run(cmd: list[str], env: dict[str, str]) -> None:
-        subprocess.run(cmd, env=os.environ | env, check=True)
+        subprocess.run(cmd, env=env, check=True)  # env is complete: never merge os.environ back in
 
     return run
 
@@ -61,8 +84,10 @@ def detonate(
     if tech is None or not tech.free_confirmed or tech.phase != 1:
         raise NotApprovedError(f"{technique_id} is not free_confirmed for phase 1 in attacks/techniques.yaml")
     principal = verify_lab_identity(session, cfg)
-
-    env = {"AWS_PROFILE": cfg.attacker_profile, "AWS_REGION": cfg.lab_region}
+    creds = session.get_credentials()
+    if creds is None:
+        raise WrongAccountError("verified session has no credentials to hand to Stratus")
+    env = build_stratus_env(os.environ, creds, cfg.lab_region)
     started = clock()
     rec = RunRecord(
         run_id=f"{started.strftime('%Y%m%dT%H%M%S')}-{technique_id}",
@@ -78,16 +103,18 @@ def detonate(
             t0 = clock()
             runner(cfg.stratus_cmd + [phase, technique_id], env)
             rec.phases[phase] = (t0, clock())
-    except Exception as exc:
-        rec.status, rec.error = "failed", f"{phase}: {exc}"
+    except BaseException as exc:  # incl. Ctrl+C: an interrupted run must not be recorded as ok
+        reason = "interrupted" if isinstance(exc, KeyboardInterrupt) else str(exc)
+        rec.status, rec.error = "failed", f"{phase}: {reason}"
         raise
     finally:
         t0 = clock()
         try:
             runner(cfg.stratus_cmd + ["cleanup", technique_id], env)
-        except Exception as exc:
+        except BaseException as exc:
             rec.status = "failed"
-            rec.error = (rec.error + "; " if rec.error else "") + f"cleanup: {exc}"
+            reason = "interrupted" if isinstance(exc, KeyboardInterrupt) else str(exc)
+            rec.error = (rec.error + "; " if rec.error else "") + f"cleanup: {reason}"
             raise
         finally:
             rec.phases["cleanup"] = (t0, clock())

@@ -19,6 +19,7 @@ from cdl.config import LabConfig, load_config
 from cdl.models import RunRecord
 
 ROLE = "cdl-benign-lambda-role"
+ORG_ROLE = "cdl-benign-org-trust-role"
 USER = "cdl-benign-svc"
 PARAM = "/cdl-benign/app/endpoint"
 LAMBDA_TRUST = {
@@ -45,9 +46,14 @@ def _bucket_steps(s3, bucket: str, account: str, region: str) -> None:
         s3.delete_bucket(Bucket=bucket)
 
 
-def _role_steps(iam) -> None:
+def _role_steps(iam, org_account: str) -> None:
     iam.create_role(RoleName=ROLE, AssumeRolePolicyDocument=json.dumps(LAMBDA_TRUST))
     iam.delete_role(RoleName=ROLE)
+    # A role trusted by another account of the same company: ordinary, but shaped like a backdoor role.
+    org_trust = {"Version": "2012-10-17", "Statement": [{
+        "Effect": "Allow", "Principal": {"AWS": f"arn:aws:iam::{org_account}:root"}, "Action": "sts:AssumeRole"}]}
+    iam.create_role(RoleName=ORG_ROLE, AssumeRolePolicyDocument=json.dumps(org_trust))
+    iam.delete_role(RoleName=ORG_ROLE)
 
 
 def _user_steps(iam) -> None:
@@ -81,13 +87,13 @@ def run_benign(
     iam = session.client("iam", region_name="us-east-1")
     try:
         _bucket_steps(session.client("s3", region_name=cfg.lab_region), bucket, cfg.lab_account_id, cfg.lab_region)
-        _role_steps(iam)
+        _role_steps(iam, cfg.management_account_id)
         _user_steps(iam)
         _param_steps(session.client("ssm", region_name=cfg.lab_region))
         iam.list_users()
         iam.get_account_summary()
-    except Exception as exc:
-        rec.status, rec.error = "failed", str(exc)
+    except BaseException as exc:  # incl. Ctrl+C
+        rec.status, rec.error = "failed", "interrupted" if isinstance(exc, KeyboardInterrupt) else str(exc)
         raise
     finally:
         rec.phases["benign"] = (t0, clock())

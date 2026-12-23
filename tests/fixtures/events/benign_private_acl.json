@@ -1,0 +1,46 @@
+[
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:25:00Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "PutBucketAcl",
+  "awsRegion": "ap-northeast-2",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "bucketName": "cdl-benign-logs",
+   "x-amz-acl": "log-delivery-write"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-0000000000c0",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ },
+ {
+  "eventVersion": "1.09",
+  "userIdentity": {
+   "type": "AssumedRole",
+   "arn": "arn:aws:sts::123456789012:assumed-role/lab-admin/botocore-session-1",
+   "accountId": "123456789012"
+  },
+  "eventTime": "2026-12-22T01:25:00Z",
+  "eventSource": "s3.amazonaws.com",
+  "eventName": "PutBucketAcl",
+  "awsRegion": "ap-northeast-2",
+  "sourceIPAddress": "203.0.113.10",
+  "userAgent": "stratus-red-team",
+  "requestParameters": {
+   "bucketName": "cdl-benign-logs",
+   "x-amz-acl": "private"
+  },
+  "responseElements": null,
+  "eventID": "00000000-0000-0000-0000-0000000000c1",
+  "eventType": "AwsApiCall",
+  "recipientAccountId": "123456789012"
+ }
+]

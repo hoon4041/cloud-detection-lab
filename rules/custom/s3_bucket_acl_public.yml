@@ -1,0 +1,23 @@
+title: S3 bucket made public through an ACL
+id: 4e8b1c6d-7a35-4f92-9d0e-6b2c8f1a5e47
+status: experimental
+description: A bucket was created or changed with an ACL that grants access to AllUsers or AuthenticatedUsers (any AWS account).
+author: cloud-detection-lab
+date: 2026-12-23
+tags:
+  - attack.exfiltration
+  - attack.t1530
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: s3.amazonaws.com
+    eventName:
+      - PutBucketAcl
+      - CreateBucket
+    cdl.acl_is_public: true
+  condition: selection
+falsepositives:
+  - Intentional public website buckets
+level: high

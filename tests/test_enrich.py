@@ -99,3 +99,29 @@ def test_non_dict_request_parameters_do_not_crash():
     rec = {"eventName": "CreateAccessKey", "requestParameters": "HIDDEN_DUE_TO_SECURITY_REASONS",
            "userIdentity": {"type": "AssumedRole", "arn": f"arn:aws:sts::{LAB}:assumed-role/x/s"}, "recipientAccountId": LAB}
     assert enrich(rec)["cdl"]["target_is_self"] is True
+
+
+ALL_USERS = "http://acs.amazonaws.com/groups/global/AllUsers"
+LOG_DELIVERY = "http://acs.amazonaws.com/groups/s3/LogDelivery"
+
+
+def acl_public(params):
+    rec = {"eventName": "PutBucketAcl", "recipientAccountId": LAB, "requestParameters": params,
+           "userIdentity": {"type": "IAMUser", "arn": f"arn:aws:iam::{LAB}:user/a"}}
+    return enrich(rec)["cdl"]["acl_is_public"]
+
+
+def test_public_acl_detected_in_every_request_shape():
+    grant = {"Grantee": {"xsi:type": "Group", "URI": ALL_USERS}, "Permission": "READ"}
+    owner = {"Grantee": {"ID": "abc"}, "Permission": "FULL_CONTROL"}
+    assert acl_public({"AccessControlPolicy": {"AccessControlList": {"Grant": [owner, grant]}}})
+    assert acl_public({"AccessControlPolicy": {"AccessControlList": {"Grant": grant}}})
+    assert acl_public({"accessControlList": {"x-amz-grant-read": f'id="abc", uri="{ALL_USERS}"'}})
+    assert acl_public({"accessControlList": {"x-amz-grant-write": "uri=" + ALL_USERS.replace("AllUsers", "AuthenticatedUsers")}})
+    assert acl_public({"x-amz-acl": "public-read"}) and acl_public({"x-amz-acl": ["public-read-write"]})
+
+
+def test_private_or_log_delivery_acl_is_not_public():
+    assert not acl_public({"x-amz-acl": "private"}) and not acl_public({"x-amz-acl": ["log-delivery-write"]})
+    assert not acl_public({"AccessControlPolicy": {"AccessControlList": {"Grant": {"Grantee": {"URI": LOG_DELIVERY}}}}})
+    assert not acl_public({"bucketName": "public-read", "acl": ""}) and not acl_public(None)

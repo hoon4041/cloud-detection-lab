@@ -10,6 +10,8 @@ from urllib.parse import unquote
 from cdl.models import principal_key
 
 POLICY_KEYS = ("bucketPolicy", "policyDocument", "assumeRolePolicyDocument")
+PUBLIC_CANNED_ACLS = {"public-read", "public-read-write", "authenticated-read"}
+PUBLIC_GROUP_RE = re.compile(r"acs\.amazonaws\.com/groups/global/(?:AllUsers|AuthenticatedUsers)\b")
 SELF_TARGET_EVENTS = {"CreateAccessKey", "CreateLoginProfile", "UpdateLoginProfile"}
 ACCOUNT_RE = re.compile(r"(?:^|:)(\d{12})(?::|$)")
 
@@ -59,6 +61,20 @@ def _target_is_self(record: dict, params: dict) -> bool | None:
     return target == caller
 
 
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for v in value.values() if isinstance(value, dict) else value:
+            yield from _strings(v)
+
+
+def _acl_is_public(params: dict) -> bool:
+    """CloudTrail records ACLs as a canned name, grant headers or an XML-shaped policy; look in all of them."""
+    acl_parts = [v for k, v in params.items() if k.lower().startswith(("x-amz-acl", "x-amz-grant-", "accesscontrol"))]
+    return any(s in PUBLIC_CANNED_ACLS or PUBLIC_GROUP_RE.search(s) for s in _strings(acl_parts))
+
+
 def enrich(record: dict) -> dict:
     out = copy.deepcopy(record)
     params = record.get("requestParameters")
@@ -78,6 +94,7 @@ def enrich(record: dict) -> dict:
         "actor_key": principal_key((record.get("userIdentity") or {}).get("arn", "")),
         "policy_principals": principals,
         "principal_is_public": "*" in principals,
+        "acl_is_public": _acl_is_public(params),
         "external_accounts": external,
         "has_external_principal": bool(external),
         "target_is_self": _target_is_self(record, params),

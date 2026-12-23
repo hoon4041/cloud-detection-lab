@@ -4,10 +4,10 @@
 
 | 데이터셋 묶음 | 데이터셋 수 | 내 규칙 (행위 지정) | SigmaHQ (행위 지정) | 내 규칙 (모든 경보) | SigmaHQ (모든 경보) |
 |---|---|---|---|---|---|
-| 내 규칙이 노리는 행위 | 9 | 7 | 4 | 7 | 7 |
+| 내 규칙이 노리는 행위 | 9 | 9 | 4 | 9 | 7 |
 | 노리지 않지만 이벤트 하나로 보이는 공격 | 31 | 0 | 9 | 0 | 23 |
 | 여러 이벤트를 묶어야 보이는 공격 | 14 | 2 | 6 | 2 | 11 |
-| 전체 | 54 | 9 | 19 | 9 | 41 |
+| 전체 | 54 | 11 | 19 | 11 | 41 |
 
 ✅ 행위(eventName)를 지정한 규칙이 공격 이벤트를 잡음 · △ 누가 호출했는지만 보는 규칙이 울림(예: 역할로 실행한 모든 이벤트) · ❌ 울린 규칙 없음
 
@@ -19,11 +19,11 @@
 | T1078/aws_createloginprofile | ✅ Console password created or changed for a different IAM user | ❌ |
 | T1078/aws_updateloginprofile | ✅ Console password created or changed for a different IAM user | ✅ AWS User Login Profile Was Modified |
 | T1098.003/aws_iam_role_created_with_external_trust | ✅ IAM role trust policy grants an external AWS account | ❌ |
-| T1530/aws_s3_public_bucket | ❌ | △ AWS STS AssumeRole Misuse |
+| T1530/aws_s3_public_bucket | ✅ S3 bucket made public through an ACL | △ AWS STS AssumeRole Misuse |
 | T1555.006/aws_anomalous_secrets_manager_batch_retrieval | ✅ Secrets Manager secret value retrieved | △ AWS STS AssumeRole Misuse |
 | T1562.008/put_bucketlifecycle | ✅ S3 lifecycle rule set on a bucket (possible CloudTrail log expiry) | △ AWS STS AssumeRole Misuse |
 | T1562.008/stop_delete_cloudtrail | ✅ CloudTrail logging stopped, deleted or narrowed | ✅ AWS CloudTrail Important Change |
-| T1562.008/update_cloudtrail | ❌ | ✅ AWS CloudTrail Important Change |
+| T1562.008/update_cloudtrail | ✅ CloudTrail trail settings changed | ✅ AWS CloudTrail Important Change |
 
 ## 노리지 않지만 이벤트 하나로 보이는 공격
 
@@ -101,3 +101,17 @@
 - aws_saml_access_by_provider_user_and_principal: aggregated Splunk search results, no original CloudTrail records
 - aws_saml_update_identity_provider: aggregated Splunk search results, no original CloudTrail records
 - aws_ecr_image_scanning: output of a defensive image scan, not an attack event
+
+## 규칙을 고치기 전과 후
+
+| 내 규칙 | 고치기 전 | 고친 후 |
+|---|---|---|
+| 규칙 수 | 11 | 13 |
+| 내 규칙이 노리는 행위 (데이터셋 9개) | 7 | 9 |
+| 노리지 않지만 이벤트 하나로 보이는 공격 (데이터셋 31개) | 0 | 0 |
+| 여러 이벤트를 묶어야 보이는 공격 (데이터셋 14개) | 2 | 2 |
+| 전체 (데이터셋 54개) | 9 | 11 |
+| 정답이 아닌 이벤트에 울린 경보 | 5 | 5 |
+
+- 새로 잡은 데이터셋: T1530/aws_s3_public_bucket, T1562.008/update_cloudtrail
+- 더 이상 못 잡는 데이터셋: 없음

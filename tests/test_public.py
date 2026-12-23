@@ -67,8 +67,8 @@ def test_fetch_refuses_path_outside_destination(tmp_path):
 
 
 def test_alert_on_background_event_is_not_a_detection():
-    events = [ev("1", "UpdateTrail"), ev("2", "DeleteTrail")]
-    r = evaluate_dataset(ds(attack=["UpdateTrail"]), events, CUSTOM)
+    events = [ev("1", "CreateTrail"), ev("2", "DeleteTrail")]
+    r = evaluate_dataset(ds(attack=["CreateTrail"]), events, CUSTOM)
     assert (r.detected, r.attack_events, r.attack_events_hit, r.other_alerts, r.rules_fired) == (False, 1, 0, 1, [])
 
 
@@ -107,8 +107,8 @@ def test_actor_only_alert_is_detected_but_not_specific():
 
 
 def test_evaluate_all_keeps_manifest_order_and_own_labels(tmp_path):
-    body = (json.dumps(ev("1", "UpdateTrail")) + json.dumps(ev("2", "DeleteTrail"))).encode()
-    items = [ds(body, ["DeleteTrail"], id="T1/a"), ds(body, ["UpdateTrail"], id="T1/b")]  # same file, two labels
+    body = (json.dumps(ev("1", "CreateTrail")) + json.dumps(ev("2", "DeleteTrail"))).encode()
+    items = [ds(body, ["DeleteTrail"], id="T1/a"), ds(body, ["CreateTrail"], id="T1/b")]  # same file, two labels
     (tmp_path / "datasets/x").mkdir(parents=True)
     (tmp_path / "datasets/x/f.json").write_bytes(body)
     res = evaluate_all(manifest(*items), tmp_path, Path("rules"), workers=1)

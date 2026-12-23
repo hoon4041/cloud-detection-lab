@@ -1,0 +1,22 @@
+title: CloudTrail trail settings changed
+id: 8d5f2a91-3c7e-4b06-a1f8-9e4d7c0b6a23
+status: experimental
+description: >-
+  UpdateTrail can redirect logs to another bucket or stop recording other regions. The event does not contain the
+  previous settings, so a harmful change cannot be told from an improvement; every change is raised for review.
+author: cloud-detection-lab
+date: 2026-12-23
+tags:
+  - attack.defense-evasion
+  - attack.t1562.008
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: cloudtrail.amazonaws.com
+    eventName: UpdateTrail
+  condition: selection
+falsepositives:
+  - Planned trail changes, including ones that widen logging
+level: medium

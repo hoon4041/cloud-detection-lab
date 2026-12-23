@@ -2,7 +2,7 @@
 
 > **English summary.** A small, reproducible detection-engineering lab for AWS. Real attack techniques are
 > detonated with Stratus Red Team in an isolated AWS Organizations member account, the resulting CloudTrail
-> management events are pulled for free through `LookupEvents`, and two rule sets are run over them: 11 Sigma
+> management events are pulled for free through `LookupEvents`, and two rule sets are run over them: 13 Sigma
 > rules written for this lab and a pinned snapshot of SigmaHQ's AWS CloudTrail rules. A small Python Sigma
 > matcher, a contextual enrichment step (external/public principals, "key created for someone else"), and
 > run-window ground-truth labels turn this into numbers: per-technique detection, false-positive alerts on
@@ -24,7 +24,7 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
   (로깅 무력화, IAM 백도어, 외부 계정 신뢰, 버킷 정책 백도어, 비밀 값 조회, SES 정찰 등).
 - **정상 작업:** 관리자가 평소 하는 일(버킷 만들기, Lambda 역할과 같은 조직 계정이 쓰는 역할 만들기, 서비스 사용자 키 발급, 파라미터 읽기)을
   스크립트로 실행해, 규칙이 정상 작업에도 울리는지(오탐) 잽니다.
-- **탐지:** 내 규칙 11개와 SigmaHQ 공개 규칙(커밋 고정본)을 같은 로그에 돌려 비교합니다.
+- **탐지:** 내 규칙 13개와 SigmaHQ 공개 규칙(커밋 고정본)을 같은 로그에 돌려 비교합니다.
 - **평가:** 실행 기록(누가, 언제, 어떤 단계)을 정답으로 삼아 경보를 대조합니다.
 
 ## 왜 만들었나 (직무 연결)
@@ -65,7 +65,7 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
 | `cdl/eval` | 정답 라벨링, 지표, 결과 표 |
 | `cdl/public` | 공개 데이터셋 다운로드(커밋·해시 고정)와 채점 |
 | `cdl/lab` | 잔여 리소스 점검, 커밋 전 비밀 정보 검사 |
-| `rules/custom` | 이 실험실의 규칙 11개 |
+| `rules/custom` | 이 실험실의 규칙 13개 |
 | `rules/sigmahq` | SigmaHQ `rules/cloud/aws/cloudtrail` 고정본(DRL 1.1, 출처는 `SOURCE`) |
 | `lab/scp-lab-guard.json` | 실습 계정에 거는 SCP(리전 제한, 비싼 서비스 차단) |
 
@@ -103,18 +103,35 @@ Splunk가 공개한 [attack_data](https://github.com/splunk/attack_data)의 Clou
 
 - **정답을 먼저 정했습니다.** 데이터셋마다 어떤 이벤트가 공격인지 [datasets/public.yaml](datasets/public.yaml)에 적어
   커밋한 뒤 규칙을 돌렸습니다. 공격이 아닌 배경 이벤트에 울린 경보는 탐지로 세지 않습니다.
-- **결과를 보고 규칙을 고치지 않았습니다.** 아래는 이 데이터를 보기 전에 쓴 규칙의 첫 결과입니다.
+- **고치기 전 결과를 남겼습니다.** 이 데이터를 보기 전에 쓴 규칙의 첫 결과를 따로 보관하고, 놓친 2건을 보고 고친 뒤의
+  결과와 나란히 적었습니다.
 - **"행위 지정" 열은 첫 채점 뒤에 추가했습니다.** SigmaHQ의 `AWS STS AssumeRole Misuse`는 역할로 실행한 이벤트면
   무엇을 했든 울려서, 모든 경보를 세면 탐지율이 부풀려집니다. 그래서 이벤트 이름을 지정한 규칙이 잡은 경우를 두
   규칙 세트에 같은 기준으로 따로 셌고, 원래 숫자도 함께 남겼습니다.
 
 <!-- public:start -->
+#### 규칙을 고치기 전과 후
+
+| 내 규칙 | 고치기 전 | 고친 후 |
+|---|---|---|
+| 규칙 수 | 11 | 13 |
+| 내 규칙이 노리는 행위 (데이터셋 9개) | 7 | 9 |
+| 노리지 않지만 이벤트 하나로 보이는 공격 (데이터셋 31개) | 0 | 0 |
+| 여러 이벤트를 묶어야 보이는 공격 (데이터셋 14개) | 2 | 2 |
+| 전체 (데이터셋 54개) | 9 | 11 |
+| 정답이 아닌 이벤트에 울린 경보 | 5 | 5 |
+
+- 새로 잡은 데이터셋: T1530/aws_s3_public_bucket, T1562.008/update_cloudtrail
+- 더 이상 못 잡는 데이터셋: 없음
+
+#### 현재 규칙과 SigmaHQ 비교
+
 | 데이터셋 묶음 | 데이터셋 수 | 내 규칙 (행위 지정) | SigmaHQ (행위 지정) | 내 규칙 (모든 경보) | SigmaHQ (모든 경보) |
 |---|---|---|---|---|---|
-| 내 규칙이 노리는 행위 | 9 | 7 | 4 | 7 | 7 |
+| 내 규칙이 노리는 행위 | 9 | 9 | 4 | 9 | 7 |
 | 노리지 않지만 이벤트 하나로 보이는 공격 | 31 | 0 | 9 | 0 | 23 |
 | 여러 이벤트를 묶어야 보이는 공격 | 14 | 2 | 6 | 2 | 11 |
-| 전체 | 54 | 9 | 19 | 9 | 41 |
+| 전체 | 54 | 11 | 19 | 11 | 41 |
 
 ✅ 행위(eventName)를 지정한 규칙이 공격 이벤트를 잡음 · △ 누가 호출했는지만 보는 규칙이 울림(예: 역할로 실행한 모든 이벤트) · ❌ 울린 규칙 없음
 
@@ -126,18 +143,24 @@ Splunk가 공개한 [attack_data](https://github.com/splunk/attack_data)의 Clou
 | T1078/aws_createloginprofile | ✅ Console password created or changed for a different IAM user | ❌ |
 | T1078/aws_updateloginprofile | ✅ Console password created or changed for a different IAM user | ✅ AWS User Login Profile Was Modified |
 | T1098.003/aws_iam_role_created_with_external_trust | ✅ IAM role trust policy grants an external AWS account | ❌ |
-| T1530/aws_s3_public_bucket | ❌ | △ AWS STS AssumeRole Misuse |
+| T1530/aws_s3_public_bucket | ✅ S3 bucket made public through an ACL | △ AWS STS AssumeRole Misuse |
 | T1555.006/aws_anomalous_secrets_manager_batch_retrieval | ✅ Secrets Manager secret value retrieved | △ AWS STS AssumeRole Misuse |
 | T1562.008/put_bucketlifecycle | ✅ S3 lifecycle rule set on a bucket (possible CloudTrail log expiry) | △ AWS STS AssumeRole Misuse |
 | T1562.008/stop_delete_cloudtrail | ✅ CloudTrail logging stopped, deleted or narrowed | ✅ AWS CloudTrail Important Change |
-| T1562.008/update_cloudtrail | ❌ | ✅ AWS CloudTrail Important Change |
+| T1562.008/update_cloudtrail | ✅ CloudTrail trail settings changed | ✅ AWS CloudTrail Important Change |
 <!-- public:end -->
 
 읽는 법:
 
-- 내 규칙은 노린 행위 9개 중 7개를 잡았습니다. 놓친 것은 `UpdateTrail`로 로깅 설정을 바꾸는 행위와, 버킷 정책이 아니라
-  **ACL**로 버킷을 공개하는 행위입니다.
-- 넓이는 SigmaHQ가 앞섭니다. 내 규칙은 11개라 노리지 않은 공격은 거의 잡지 못합니다.
+- **7/9가 처음 본 데이터에서의 성적이고, 9/9는 놓친 로그를 보고 고친 뒤의 성적입니다.** 고친 규칙이 새 데이터에서도
+  이만큼 잡는다는 뜻은 아닙니다.
+- 추가한 규칙은 두 개입니다.
+  - `s3_bucket_acl_public`: ACL로 버킷을 공개하면 울립니다. CloudTrail에 ACL이 기록되는 모양이 여러 가지라, 보강 필드
+    `cdl.acl_is_public`이 이름·헤더·정책 형태를 모두 확인합니다. 비공개 ACL과 로그 전달용 ACL에는 울리지 않습니다.
+  - `cloudtrail_trail_updated`: `UpdateTrail`을 **중간 등급의 검토용 경보**로 올립니다. 공개 데이터의 해당 이벤트는
+    로깅을 오히려 넓힌 변경이었습니다. 이벤트에 이전 설정이 없어 나쁜 변경인지 구분할 수 없으므로, 높은 등급인 "로깅
+    무력화" 규칙에 넣지 않았습니다.
+- 넓이는 SigmaHQ가 앞섭니다. 내 규칙은 13개라 노리지 않은 공격은 거의 잡지 못합니다.
 - 전체 표와 배경 이벤트에 울린 경보 수는 [results/public.md](results/public.md)에 있습니다.
 
 ### 직접 재현한 공격

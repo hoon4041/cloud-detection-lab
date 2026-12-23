@@ -26,7 +26,7 @@ def hits(events):
 
 
 def test_all_custom_rules_load():
-    assert CUSTOM_REJECTED == [] and len(CUSTOM) == 11
+    assert CUSTOM_REJECTED == [] and len(CUSTOM) == 13
 
 
 @pytest.mark.parametrize("technique", PHASE1_TECHNIQUES)
@@ -46,6 +46,25 @@ def test_benign_lookalikes_trigger_no_custom_rule():
 ])
 def test_known_false_positives_still_fire(stem, rule):
     assert hits(fixture_events(stem)) == [rule]
+
+
+def record(source, name, params):
+    return enrich({"eventSource": f"{source}.amazonaws.com", "eventName": name, "requestParameters": params,
+                   "recipientAccountId": "123456789012",
+                   "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::123456789012:user/a"}})
+
+
+def test_public_acl_on_new_or_existing_bucket_fires():
+    for name in ("PutBucketAcl", "CreateBucket"):
+        assert hits([record("s3", name, {"bucketName": "b", "x-amz-acl": "public-read"})]) == ["s3_bucket_acl_public"]
+        assert hits([record("s3", name, {"bucketName": "b", "x-amz-acl": "private"})]) == []
+
+
+def test_trail_update_is_a_review_alert_not_a_tampering_alert():
+    # The event does not contain the previous settings, so widening and narrowing cannot be told apart.
+    assert hits([record("cloudtrail", "UpdateTrail", {"name": "t", "isMultiRegionTrail": True})]) == ["cloudtrail_trail_updated"]
+    level = {r.path.stem: r.rule.level.name for r in CUSTOM}
+    assert level["cloudtrail_trail_updated"] == "MEDIUM" and level["cloudtrail_logging_tampered"] == "HIGH"
 
 
 def expected_count_from_source():

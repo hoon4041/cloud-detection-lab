@@ -83,6 +83,13 @@ AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실�
 
 ## 결과
 
+### 공개 데이터셋으로 검증
+
+<!-- public:start -->
+<!-- public:end -->
+
+### 직접 재현한 공격
+
 <!-- results:start -->
 아직 실제 AWS 실행 결과가 없습니다. 실행 후 `python -m cdl report`가 이 자리를 표로 채웁니다.
 <!-- results:end -->

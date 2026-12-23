@@ -8,7 +8,6 @@ from statistics import median
 
 from cdl.eval.metrics import EvalResult, TechniqueResult
 
-START, END = "<!-- results:start -->", "<!-- results:end -->"
 NA = "–"
 
 
@@ -66,13 +65,14 @@ def render_markdown(result: EvalResult) -> str:
     return "\n".join(out) + "\n"
 
 
-def update_readme(readme: Path, block: str) -> None:
+def update_readme(readme: Path, block: str, name: str = "results") -> None:
+    start_mark, end_mark = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
     text = Path(readme).read_text(encoding="utf-8")
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
-        raise ValueError(f"{readme} needs exactly one {START} … {END} pair")
-    head, rest = text.split(START, 1)
-    _, tail = rest.split(END, 1)
-    Path(readme).write_text(f"{head}{START}\n{block.strip()}\n{END}{tail}", encoding="utf-8")
+    if text.count(start_mark) != 1 or text.count(end_mark) != 1 or text.index(start_mark) > text.index(end_mark):
+        raise ValueError(f"{readme} needs exactly one {start_mark} … {end_mark} pair")
+    head, rest = text.split(start_mark, 1)
+    _, tail = rest.split(end_mark, 1)
+    Path(readme).write_text(f"{head}{start_mark}\n{block.strip()}\n{end_mark}{tail}", encoding="utf-8", newline="\n")
 
 
 def register(sub) -> None:

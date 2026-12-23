@@ -125,6 +125,9 @@ def test_evaluate_cli_writes_eval_json(tmp_path, monkeypatch):
     attack_run().save(tmp_path / "runs")
     benign_run().save(tmp_path / "runs")
     (tmp_path / "runs/r1.latency.json").write_text(json.dumps({"visible_at": "x", "log_latency_s": 300.0}), encoding="utf-8")
+    (tmp_path / "runs/b1.latency.json").write_text(
+        json.dumps({"visible_at": "x", "log_latency_s": None, "upper_bound_s": 4000.0}), encoding="utf-8")
     assert main(["evaluate"]) == 0
     res = EvalResult.from_dict(json.loads((tmp_path / "data/eval.json").read_text(encoding="utf-8")))
     assert res.rulesets[0].techniques_detected == 1 and res.log_latency_s == [300.0]
+    assert res.latency_upper_bound_only == 1

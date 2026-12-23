@@ -12,7 +12,7 @@ import boto3
 
 from cdl.attacks.checklist import Technique, load_techniques
 from cdl.config import LabConfig, load_config
-from cdl.models import RunRecord
+from cdl.models import RunRecord, principal_key
 
 Runner = Callable[[list[str], dict[str, str]], None]
 
@@ -78,6 +78,7 @@ def detonate(
     runner: Runner,
     clock: Callable[[], datetime] = _utc_now,
     techniques: dict[str, Technique] | None = None,
+    on_detonate: Callable[[datetime], None] | None = None,
 ) -> RunRecord:
     techniques = load_techniques() if techniques is None else techniques
     tech = techniques.get(technique_id)
@@ -101,6 +102,8 @@ def detonate(
     try:
         for phase in ("warmup", "detonate"):
             t0 = clock()
+            if phase == "detonate" and on_detonate:
+                on_detonate(t0)
             runner(cfg.stratus_cmd + [phase, technique_id], env)
             rec.phases[phase] = (t0, clock())
     except BaseException as exc:  # incl. Ctrl+C: an interrupted run must not be recorded as ok
@@ -125,12 +128,24 @@ def detonate(
 def register(sub) -> None:
     p = sub.add_parser("detonate", help="run one Stratus technique in the lab account (warmup, detonate, cleanup)")
     p.add_argument("technique_id")
+    p.add_argument("--latency", action="store_true",
+                   help="also measure how long the log takes to appear (waits up to 30 min after cleanup)")
     p.set_defaults(func=_cli)
 
 
 def _cli(args) -> int:
     cfg = load_config()
     session = boto3.Session(profile_name=cfg.attacker_profile, region_name=cfg.lab_region)
-    rec = detonate(args.technique_id, cfg, Path("runs"), session=session, runner=_subprocess_runner(cfg.stratus_cmd))
+    watch = None
+    if args.latency:
+        from cdl.collector.lookup import LatencyWatch, latency_clients, save_latency
+
+        # Built before the attack: a broken admin profile must fail here, not halfway through a technique.
+        watch = LatencyWatch(latency_clients(cfg), principal_key(verify_lab_identity(session, cfg)))
+    rec = detonate(args.technique_id, cfg, Path("runs"), session=session, runner=_subprocess_runner(cfg.stratus_cmd),
+                   on_detonate=watch.start if watch else None)
     print(f"{rec.run_id}: {rec.status}")
+    if watch:
+        print("cleanup done; waiting for the log to appear in event history")
+        save_latency(Path("runs"), rec.run_id, watch.wait())
     return 0

@@ -43,6 +43,7 @@ class EvalResult:
     techniques: dict[str, list[TechniqueResult]]
     rulesets: list[RulesetResult]
     log_latency_s: list[float] = field(default_factory=list)
+    latency_upper_bound_only: int = 0  # runs whose log was already visible when polling began
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -53,6 +54,7 @@ class EvalResult:
             techniques={k: [TechniqueResult(**t) for t in v] for k, v in d["techniques"].items()},
             rulesets=[RulesetResult(**r) for r in d["rulesets"]],
             log_latency_s=list(d.get("log_latency_s", [])),
+            latency_upper_bound_only=d.get("latency_upper_bound_only", 0),
         )
 
 
@@ -148,11 +150,13 @@ def _cli(args) -> int:
     runs_dir = Path("runs")
     runs = [RunRecord.from_json(p.read_text(encoding="utf-8"))
             for p in sorted(runs_dir.glob("*.json")) if not p.name.endswith(".latency.json")]
-    latencies = []
+    latencies, upper_only = [], 0
     for p in sorted(runs_dir.glob("*.latency.json")):
-        v = json.loads(p.read_text(encoding="utf-8")).get("log_latency_s")
-        if v is not None:
-            latencies.append(float(v))
+        lat = json.loads(p.read_text(encoding="utf-8"))
+        if lat.get("log_latency_s") is not None:
+            latencies.append(float(lat["log_latency_s"]))
+        elif lat.get("upper_bound_s") is not None:
+            upper_only += 1
     alerts, metas = {}, {}
     for ruleset in ("custom", "sigmahq"):
         path = Path(f"data/alerts/{ruleset}.jsonl")
@@ -161,6 +165,7 @@ def _cli(args) -> int:
             meta = Path(f"data/alerts/{ruleset}.meta.json")
             metas[ruleset] = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
     result = evaluate(events, runs, alerts, metas, latencies, load_techniques())
+    result.latency_upper_bound_only = upper_only
     Path("data/eval.json").write_text(json.dumps(result.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
     for r in result.rulesets:
         print(f"{r.ruleset}: {r.techniques_detected}/{r.techniques_total} techniques, {r.false_positive_alerts} FP alerts")

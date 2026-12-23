@@ -16,7 +16,7 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
 
 - **공격 재현:** [Stratus Red Team](https://stratus-red-team.cloud/)으로 1단계 기법 15개를 실행합니다
   (로깅 무력화, IAM 백도어, 외부 계정 신뢰, 버킷 정책 백도어, 비밀 값 조회, SES 정찰 등).
-- **정상 작업:** 관리자가 평소 하는 일(버킷 만들기, Lambda 역할 만들기, 서비스 사용자 키 발급, 파라미터 읽기)을
+- **정상 작업:** 관리자가 평소 하는 일(버킷 만들기, Lambda 역할과 같은 조직 계정이 쓰는 역할 만들기, 서비스 사용자 키 발급, 파라미터 읽기)을
   스크립트로 실행해, 규칙이 정상 작업에도 울리는지(오탐) 잽니다.
 - **탐지:** 내 규칙 11개와 SigmaHQ 공개 규칙(커밋 고정본)을 같은 로그에 돌려 비교합니다.
 - **평가:** 실행 기록(누가, 언제, 어떤 단계)을 정답으로 삼아 경보를 대조합니다.
@@ -68,7 +68,7 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
 [docs/runbook.md](docs/runbook.md)에 있습니다. 요약하면 다음과 같습니다.
 
 ```
-.venv\Scripts\python -m cdl detonate <technique-id>     # 기법 실행 → 정리
+.venv\Scripts\python -m cdl detonate <technique-id> --latency   # 기법 실행 → 정리, 로그 지연 측정
 .venv\Scripts\python -m cdl leftovers                   # 잔여 리소스가 없는지 확인
 .venv\Scripts\python -m cdl benign                      # 정상 작업
 .venv\Scripts\python -m cdl collect --since ... --until ...
@@ -94,12 +94,13 @@ AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실�
 - **1단계 기법 범위가 좁습니다.** Stratus의 AWS 기법 중 무료로 실행할 수 있는 15개만 다룹니다.
   EC2·Lambda·EKS가 필요한 기법은 SCP로 막혀 있어 포함하지 않습니다.
 - **정상 작업이 스크립트입니다.** 오탐 수는 스크립트로 만든 정상 작업 기준이라 실제 운영 환경보다 좋게 나올 수
-  있습니다. 관리자가 서비스 사용자에게 키를 발급하는 작업은 `iam_access_key_for_other_user` 규칙에 걸리는
-  **알려진 오탐**으로 그대로 남겨 두었습니다.
-- **SigmaHQ 규칙 일부는 거부됩니다.** 매칭 엔진이 지원하지 않는 기능(`re`, `fieldref` 등)을 쓰는 규칙은 조용히
+  있습니다. 관리자가 서비스 사용자에게 키를 발급하는 작업(`iam_access_key_for_other_user`)과 같은 조직의
+  계정을 신뢰하는 역할 생성(`iam_role_trusts_external_account`)은 **알려진 오탐**으로 그대로 남겨 두었습니다.
+- **SigmaHQ 규칙 일부는 거부됩니다.** 매칭 엔진이 지원하지 않는 기능(정규식 `re` 등)을 쓰는 규칙은 조용히
   넘기지 않고 이유와 함께 거부하며, 그 수를 결과 표에 적습니다.
 - **로그 지연은 이벤트 기록 기준입니다.** 실시간 스트리밍이 아니라 수 분 단위로 늦게 보이는 이벤트 기록을
-  조회한 값입니다.
+  조회한 값입니다. 공격과 동시에 30초 간격으로 조회해 재며, 조회를 시작했을 때 이미 보인 로그는 상한값만 알 수
+  있으므로 중앙값에서 빼고 그 수를 표에 적습니다.
 
 ## 라이선스
 

@@ -57,3 +57,5 @@ def test_sigmahq_snapshot_loads_with_reasons():
     assert len(loaded) + len(rejected) == expected_count_from_source()
     assert len(loaded) > 0
     assert all(r.reason for r in rejected)
+    # The two "key/password for another user" rules must take part in the comparison, not count as misses.
+    assert {"aws_iam_backdoor_users_keys", "aws_update_login_profile"} <= {r.path.stem for r in loaded}

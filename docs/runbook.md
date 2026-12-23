@@ -45,6 +45,11 @@ region = ap-northeast-2
 ### 6) Stratus Red Team 설치
 `https://github.com/DataDog/stratus-red-team` 릴리스에서 Windows 바이너리를 받거나, WSL 또는 Docker 이미지를 씁니다. 되는 방식을 `lab.toml`의 `stratus_cmd`에 적습니다. 예: `["stratus"]`, `["wsl", "stratus"]`.
 
+`detonate`는 계정 확인에 쓴 자격 증명만 환경 변수로 Stratus에 넘기고, 셸에 남아 있던 `AWS_*` 변수는 지웁니다. Windows 바이너리와 WSL은 따로 할 일이 없습니다. Docker는 변수를 직접 넘겨야 하고, 단계마다 컨테이너가 새로 뜨므로 상태 폴더도 연결해야 정리(cleanup)가 됩니다(이미지 이름과 경로는 Stratus 공식 문서에서 확인):
+```toml
+stratus_cmd = ["docker", "run", "--rm", "-e", "AWS_ACCESS_KEY_ID", "-e", "AWS_SECRET_ACCESS_KEY", "-e", "AWS_SESSION_TOKEN", "-e", "AWS_REGION", "-v", "C:/Users/<이름>/.stratus-red-team:/root/.stratus-red-team", "ghcr.io/datadog/stratus-red-team"]
+```
+
 ### 7) `lab.toml`
 `lab.example.toml`을 `lab.toml`로 복사하고 실제 값(관리·실습 계정 ID, 프로필 이름)을 넣습니다. `lab.toml`은 git에 올라가지 않습니다.
 
@@ -56,19 +61,25 @@ region = ap-northeast-2
 ## 1. 실행 순서
 
 ```powershell
-.venv\Scripts\python -m cdl detonate aws.defense-evasion.cloudtrail-stop   # 기법마다 2회
+.venv\Scripts\python -m cdl detonate aws.defense-evasion.cloudtrail-stop --latency   # 기법마다 1회차: 로그 지연도 잰다
+.venv\Scripts\python -m cdl detonate aws.defense-evasion.cloudtrail-stop             # 2회차
 .venv\Scripts\python -m cdl leftovers                                      # 매번 "OK: no leftovers" 확인
 .venv\Scripts\python -m cdl benign                                         # 3회
-# 마지막 실행 30분 뒤
-.venv\Scripts\python -m cdl collect --since 2026-12-22T00:00:00Z --until 2026-12-22T06:00:00Z
-.venv\Scripts\python -m cdl latency <run_id>                               # run마다
+# 마지막 실행 30분 뒤. 시각에는 시간대가 꼭 필요합니다 (한국 시간은 +09:00)
+.venv\Scripts\python -m cdl collect --since 2026-12-22T09:00:00+09:00 --until 2026-12-22T15:00:00+09:00
 .venv\Scripts\python -m cdl detect --ruleset custom
 .venv\Scripts\python -m cdl detect --ruleset sigmahq
 .venv\Scripts\python -m cdl evaluate
 .venv\Scripts\python -m cdl report
 ```
 
-`leftovers`가 무언가를 출력하면 다음 실행 전에 `stratus cleanup --all`을 실행하고, 그래도 남으면 콘솔에서 지웁니다.
+**로그 지연은 `detonate --latency`로만 잽니다.** 공격이 시작되는 순간부터 뒤에서 30초마다 조회하고, 정리가 끝난 뒤에도 로그가 보일 때까지(최대 30분) 기다립니다. 나중에 `latency <run_id>`를 실행하면 로그가 이미 보이므로 실제 지연을 알 수 없고, 상한값(`upper_bound_s`)만 기록되어 결과 표의 중앙값에서 빠집니다.
+
+`leftovers`가 무언가를 출력하면 다음 실행 전에 실습 계정인지 확인한 뒤 `stratus cleanup --all`을 실행하고, 그래도 남으면 콘솔에서 지웁니다. 이 명령은 `cdl`의 계정 확인을 거치지 않으니 먼저 아래 출력의 Account가 실습 계정 ID인지 보세요.
+
+```powershell
+Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN -ErrorAction SilentlyContinue; $env:AWS_PROFILE = "lab-attacker"; aws sts get-caller-identity
+```
 
 ## 2. 공개 전 점검
 - `.venv\Scripts\python -m cdl.lab.secretscan` 출력이 비어 있어야 합니다.

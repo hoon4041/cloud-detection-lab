@@ -24,6 +24,7 @@ SAMPLE_RESULT = EvalResult(
     rulesets=[ruleset("custom", 2, 1, {"Access key created for a different IAM user": ["CreateAccessKey"]}),
               ruleset("sigmahq", 1)],
     log_latency_s=[120.0, 300.0, 600.0],
+    latency_upper_bound_only=2,
 )
 
 
@@ -38,6 +39,7 @@ def test_render_fp_detail_and_latency():
     md = render_markdown(SAMPLE_RESULT)
     assert "| Access key created for a different IAM user | CreateAccessKey |" in md
     assert "| 로그 가시화 지연 중앙값 (초) | 300 |" in md and "| 로그 가시화 지연 최댓값 (초) | 600 |" in md
+    assert "| 지연을 잰 실행 수 | 3 (상한값만 있어 제외한 실행 2) |" in md
     assert "실패 1" in md
 
 

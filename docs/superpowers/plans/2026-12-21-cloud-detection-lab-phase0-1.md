@@ -676,10 +676,9 @@ def test_update_readme_without_markers_raises(tmp_path): ...
   - 확인 1: `python -m cdl detonate aws.defense-evasion.cloudtrail-stop` 실행 → `runs/`에 `status: ok` 기록
   - 확인 2: `python -m cdl leftovers` 출력이 `OK: no leftovers`
 - [ ] **Step 2: 전체 실행**
-  - `free_confirmed: true`인 기법마다 `detonate`를 2회 실행한다. 회차마다 `leftovers`가 `OK`여야 한다.
+  - `free_confirmed: true`인 기법마다 `detonate`를 2회 실행한다. 1회차에는 `--latency`를 붙인다(지연은 공격과 동시에 재야 한다). 회차마다 `leftovers`가 `OK`여야 한다.
   - `benign`을 3회 실행한다.
-  - 마지막 실행 30분 뒤에 `collect --since <첫 실행 전> --until <지금>`을 실행한다.
-  - 각 run에 `latency <run_id>`를 실행한다.
+  - 마지막 실행 30분 뒤에 `collect --since <첫 실행 전> --until <지금>`을 실행한다. 시각에는 시간대를 붙인다(`+09:00`).
 - [ ] **Step 3: 탐지와 보고**
   - `detect --ruleset custom` → `detect --ruleset sigmahq` → `evaluate` → `report`
   - 확인: `results/phase1.md`에 `free_confirmed: true`인 기법마다 한 행이 있고, README 결과 블록이 갱신됨

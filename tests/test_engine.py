@@ -129,3 +129,30 @@ def test_unparseable_file_rejected(tmp_path):
     (tmp_path / "bad.yml").write_text("title: [unclosed\n")
     loaded, rejected = load_rules(tmp_path, "custom")
     assert loaded == [] and rejected[0].reason
+
+
+def test_fieldref_contains_compares_two_event_fields():
+    r = rule("userIdentity.arn|fieldref|contains: responseElements.accessKey.userName")
+    e = {"userIdentity": {"arn": "arn:aws:iam::123456789012:user/Alice"}}
+    assert rule_matches(r, {**e, "responseElements": {"accessKey": {"userName": "alice"}}})
+    assert not rule_matches(r, {**e, "responseElements": {"accessKey": {"userName": "bob"}}})
+    assert not rule_matches(r, {**e, "responseElements": None})
+
+
+def test_fieldref_without_modifier_needs_full_equality():
+    r = rule("a|fieldref: b")
+    assert rule_matches(r, {"a": "x", "b": "X"}) and not rule_matches(r, {"a": "xy", "b": "x"})
+    assert not rule_matches(r, {"a": "x*", "b": "xyz"}) and not rule_matches(r, {"a": "xyz", "b": "x*"})
+
+
+def test_fieldref_startswith_endswith():
+    assert rule_matches(rule("a|fieldref|startswith: b"), {"a": "xyz", "b": "xy"})
+    assert not rule_matches(rule("a|fieldref|startswith: b"), {"a": "xyz", "b": "yz"})
+    assert rule_matches(rule("a|fieldref|endswith: b"), {"a": "xyz", "b": "yz"})
+    assert not rule_matches(rule("a|fieldref|endswith: b"), {"a": "xyz", "b": "xy"})
+
+
+def test_fieldref_rule_loads(tmp_path):
+    write_rule(tmp_path, "f.yml", "userIdentity.arn|fieldref: requestParameters.userName")
+    loaded, rejected = load_rules(tmp_path, "custom")
+    assert rejected == [] and len(loaded) == 1

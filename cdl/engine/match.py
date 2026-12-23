@@ -11,7 +11,7 @@ from sigma.conditions import (
     ConditionOR,
 )
 from sigma.rule import SigmaRule
-from sigma.types import SigmaBool, SigmaNull, SigmaNumber, SigmaString, SpecialChars
+from sigma.types import SigmaBool, SigmaFieldReference, SigmaNull, SigmaNumber, SigmaString, SpecialChars
 
 
 
@@ -67,8 +67,33 @@ def _value_matches(expected, actual) -> bool:
     raise TypeError(f"unsupported Sigma value type {type(expected).__name__}")
 
 
+def _reference_matches(ref: SigmaFieldReference, actual, event: dict) -> bool:
+    """Compare two fields of the same event literally (no wildcards); an absent field never matches."""
+    if actual is None or isinstance(actual, (dict, list)):
+        return False
+    left = _as_text(actual).lower()
+    for other in _resolve(event, ref.field):
+        if other is None or isinstance(other, (dict, list)):
+            continue
+        right = _as_text(other).lower()
+        # pySigma sets both flags for |contains
+        if ref.starts_with and ref.ends_with:
+            hit = right in left
+        elif ref.starts_with:
+            hit = left.startswith(right)
+        elif ref.ends_with:
+            hit = left.endswith(right)
+        else:
+            hit = left == right
+        if hit:
+            return True
+    return False
+
+
 def _field_matches(node: ConditionFieldEqualsValueExpression, event: dict) -> bool:
     values = _resolve(event, node.field)
+    if isinstance(node.value, SigmaFieldReference):
+        return any(_reference_matches(node.value, v, event) for v in values)
     if not values:
         return isinstance(node.value, SigmaNull)
     return any(_value_matches(node.value, v) for v in values)
@@ -86,5 +111,14 @@ def evaluate(node, event: dict) -> bool:
     raise TypeError(f"unsupported condition node {type(node).__name__}")
 
 
+def condition_trees(rule: SigmaRule) -> list:
+    """Parse once and keep the result: pySigma re-parses on every access to `.parsed`."""
+    return [cond.parsed for cond in rule.detection.parsed_condition]
+
+
+def trees_match(trees: list, event: dict) -> bool:
+    return any(evaluate(tree, event) for tree in trees)
+
+
 def rule_matches(rule: SigmaRule, event: dict) -> bool:
-    return any(evaluate(cond.parsed, event) for cond in rule.detection.parsed_condition)
+    return trees_match(condition_trees(rule), event)

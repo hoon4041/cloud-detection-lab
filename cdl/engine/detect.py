@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from cdl.collector.enrich import enrich
-from cdl.engine.match import rule_matches
+from cdl.engine.match import trees_match
 from cdl.engine.rules import LoadedRule, load_rules
 from cdl.models import Alert
 
@@ -34,7 +34,7 @@ def run_detection(events: Iterable[dict], rules: list[LoadedRule]) -> tuple[list
         count += 1
         enriched = enrich(record)
         for r in rules:
-            if rule_matches(r.rule, enriched):
+            if trees_match(r.trees, enriched):
                 alerts.append(Alert(
                     rule_id=r.id,
                     rule_title=r.title,

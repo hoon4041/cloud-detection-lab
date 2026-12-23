@@ -3,7 +3,11 @@ from datetime import datetime, timedelta, timezone
 
 from botocore.stub import ANY
 
-from cdl.collector.lookup import collect, poll_until_visible
+import argparse
+
+import pytest
+
+from cdl.collector.lookup import LatencyWatch, Sighting, aware_datetime, collect, latency_record, poll_until_visible
 from tests.conftest import stubbed_client
 
 T0 = datetime(2026, 12, 22, 0, 0, tzinfo=timezone.utc)
@@ -64,7 +68,7 @@ def test_poll_returns_first_visible_time():
     s2.activate()
     times = iter([T0 + timedelta(seconds=s) for s in (10, 40, 70, 100)])
     seen = poll_until_visible(c2, "assumed-role/lab-attacker", T0, clock=lambda: next(times), sleep=noop)
-    assert seen == T0 + timedelta(seconds=40)
+    assert seen == Sighting(T0 + timedelta(seconds=40), T0 + timedelta(minutes=2), exact=True)
 
 
 def test_poll_times_out_returns_none():
@@ -86,4 +90,53 @@ def test_poll_checks_every_region_client():
     sr.activate()
     times = iter([T0 + timedelta(seconds=5)])
     assert poll_until_visible([empty, regional], "assumed-role/lab-attacker", T0,
-                              clock=lambda: next(times), sleep=noop) == T0 + timedelta(seconds=5)
+                              clock=lambda: next(times), sleep=noop).seen_at == T0 + timedelta(seconds=5)
+
+
+def test_event_already_visible_at_first_poll_is_only_an_upper_bound():
+    ct = client_with([ev("late", "DeleteTrail", 3), ev("early", "StopLogging", 1)])
+    seen = poll_until_visible(ct, "assumed-role/lab-attacker", T0, clock=lambda: T0 + timedelta(minutes=40), sleep=noop)
+    assert seen.exact is False
+    rec = latency_record(seen)
+    assert rec["log_latency_s"] is None and rec["upper_bound_s"] == 39 * 60  # from the earliest event's own time
+
+
+def test_latency_record_exact_and_timeout():
+    exact = Sighting(T0 + timedelta(minutes=5), T0 + timedelta(minutes=1), exact=True)
+    assert latency_record(exact)["log_latency_s"] == 240 and latency_record(exact)["upper_bound_s"] is None
+    assert latency_record(None) == {"visible_at": None, "log_latency_s": None, "upper_bound_s": None}
+
+
+def test_latency_watch_polls_in_background():
+    c, s = stubbed_client("cloudtrail", "us-east-1")
+    s.add_response("lookup_events", {"Events": []})
+    s.add_response("lookup_events", {"Events": [ev("h", "StopLogging", 0)]})
+    s.activate()
+    times = iter([T0 + timedelta(seconds=x) for x in (0, 30)])
+    watch = LatencyWatch([c], "assumed-role/lab-attacker", clock=lambda: next(times), sleep=noop)
+    watch.start(T0)
+    assert watch.wait()["log_latency_s"] == 30
+
+
+def test_latency_watch_reports_error_instead_of_raising():
+    c, s = stubbed_client("cloudtrail", "us-east-1")
+    s.add_client_error("lookup_events", "ThrottlingException")
+    s.activate()
+    watch = LatencyWatch([c], "assumed-role/lab-attacker", clock=lambda: T0, sleep=noop)
+    watch.start(T0)
+    out = watch.wait()
+    assert out["log_latency_s"] is None and "Throttling" in out["error"]
+
+
+def test_naive_time_rejected_and_offset_kept():
+    with pytest.raises(argparse.ArgumentTypeError):
+        aware_datetime("2026-12-22T10:00:00")
+    assert aware_datetime("2026-12-22T10:00:00+09:00") == T0 + timedelta(hours=1)
+
+
+def test_collect_cli_refuses_naive_time(capsys):
+    from cdl.cli import main
+
+    with pytest.raises(SystemExit):
+        main(["collect", "--since", "2026-12-22T10:00:00", "--until", "2026-12-22T11:00:00Z"])
+    assert "+09:00" in capsys.readouterr().err

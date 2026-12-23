@@ -55,7 +55,11 @@ def render_markdown(result: EvalResult) -> str:
     out += [f"| {rs} | {rule} | {names} |" for rs, rule, names in fp_rows] or [f"| {NA} | 오탐 없음 | {NA} |"]
 
     lat = result.log_latency_s
+    measured = str(len(lat))
+    if result.latency_upper_bound_only:
+        measured += f" (상한값만 있어 제외한 실행 {result.latency_upper_bound_only})"
     out += ["", "### 지연", "", "| 항목 | 값 |", "|---|---|",
+            f"| 지연을 잰 실행 수 | {measured} |",
             f"| 로그 가시화 지연 중앙값 (초) | {_num(median(lat)) if lat else NA} |",
             f"| 로그 가시화 지연 최댓값 (초) | {_num(max(lat)) if lat else NA} |"]
     out += [f"| 엔진 처리 시간, {r.ruleset} (ms/이벤트) | {r.engine_ms_per_event:.3f} |" for r in result.rulesets]

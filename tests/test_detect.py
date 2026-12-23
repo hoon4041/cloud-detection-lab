@@ -38,3 +38,14 @@ def test_detect_cli_writes_alerts_and_meta(tmp_path, monkeypatch):
     meta = json.loads((tmp_path / "data/alerts/custom.meta.json").read_text(encoding="utf-8"))
     assert [a["event_name"] for a in alerts] == ["StopLogging"]
     assert meta["events"] == 2 and meta["rules"] == 11 and meta["rejected"] == []
+
+
+def test_detection_does_not_reparse_conditions_per_event(monkeypatch):
+    # pySigma re-parses on every access to SigmaCondition.parsed, which would dominate the engine-time metric.
+    from sigma.conditions import SigmaCondition
+
+    def boom(self):
+        raise AssertionError("condition parsed during detection")
+
+    monkeypatch.setattr(SigmaCondition, "parsed", property(boom))
+    assert len(run_detection([E_STOP, E_LIST], CUSTOM)[0]) == 1

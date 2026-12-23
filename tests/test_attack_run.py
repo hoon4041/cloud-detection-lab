@@ -113,3 +113,11 @@ def test_interrupt_during_detonate_records_failed(cfg, clock, tmp_path):
     assert fake.calls[-1][0][-2] == "cleanup"
     saved = RunRecord.from_json(next(tmp_path.glob("*.json")).read_text())
     assert saved.status == "failed" and "interrupted" in saved.error
+
+
+def test_on_detonate_fires_between_warmup_and_detonate(cfg, clock, tmp_path):
+    fake = FakeRunner()
+    seen = []
+    rec = detonate(TID, cfg, tmp_path, session=session_for(LAB), runner=fake, clock=clock, techniques=techniques(),
+                   on_detonate=lambda t: seen.append((t, [c[0][-2] for c in fake.calls])))
+    assert seen == [(rec.phases["detonate"][0], ["warmup"])]

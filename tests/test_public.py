@@ -7,7 +7,7 @@ import pytest
 from cdl.engine.rules import load_rules
 from cdl.eval.report import update_readme
 from cdl.public.data import Dataset, Manifest, fetch, load_manifest, parse_events
-from cdl.public.evaluate import DatasetResult, evaluate_dataset, render_public
+from cdl.public.evaluate import DatasetResult, evaluate_all, evaluate_dataset, names_action, render_public
 
 CUSTOM, _ = load_rules(Path("rules/custom"), "custom")
 ACTOR = {"type": "IAMUser", "userName": "a", "arn": "arn:aws:iam::123456789012:user/a"}
@@ -83,18 +83,50 @@ def test_label_that_matches_no_event_is_an_error():
         evaluate_dataset(ds(attack=["Typo"]), [ev("1", "StopLogging")], CUSTOM)
 
 
-def result(i, hit, in_scope=True, corr=False):
-    return DatasetResult(f"T1/{i}", in_scope, corr, 2, 1 if hit else 0, ["R"] if hit else [], 0)
+def test_rule_that_only_looks_at_the_actor_is_not_action_specific():
+    sigma = {r.path.stem: r for r in load_rules(Path("rules/sigmahq"), "sigmahq")[0]}
+    assert not names_action(sigma["aws_sts_assumerole_misuse"]) and not names_action(sigma["aws_root_account_usage"])
+    assert names_action(sigma["aws_update_login_profile"]) and all(names_action(r) for r in CUSTOM)
+
+
+def test_eventname_only_in_a_negated_filter_does_not_count(tmp_path):
+    (tmp_path / "n.yml").write_text(
+        "title: n\nid: 5f2c3a4e-0000-4000-8000-0000000000a1\nlogsource: {product: aws, service: cloudtrail}\n"
+        "detection:\n  s: {userIdentity.type: Root}\n  f: {eventName: X}\n  condition: s and not f\n", encoding="utf-8")
+    assert not names_action(load_rules(tmp_path, "custom")[0][0])
+
+
+def test_actor_only_alert_is_detected_but_not_specific():
+    sigma = [r for r in load_rules(Path("rules/sigmahq"), "sigmahq")[0] if r.path.stem == "aws_root_account_usage"]
+    e = ev("1", "StopLogging")
+    e["userIdentity"] = {"type": "Root", "arn": "arn:aws:iam::123456789012:root"}
+    r = evaluate_dataset(ds(), [e], sigma)
+    assert r.detected and not r.specific
+    assert evaluate_dataset(ds(), [e], CUSTOM).specific
+
+
+def test_evaluate_all_keeps_manifest_order_and_own_labels(tmp_path):
+    body = (json.dumps(ev("1", "UpdateTrail")) + json.dumps(ev("2", "DeleteTrail"))).encode()
+    items = [ds(body, ["DeleteTrail"], id="T1/a"), ds(body, ["UpdateTrail"], id="T1/b")]  # same file, two labels
+    (tmp_path / "datasets/x").mkdir(parents=True)
+    (tmp_path / "datasets/x/f.json").write_bytes(body)
+    res = evaluate_all(manifest(*items), tmp_path, Path("rules"), workers=1)
+    assert [(r.id, r.specific) for r in res["custom"]] == [("T1/a", True), ("T1/b", False)]
+
+
+def result(i, hit, in_scope=True, corr=False, specific=None):
+    return DatasetResult(f"T1/{i}", in_scope, corr, 2, 1 if hit else 0, ["R"] if hit else [], 0,
+                         hit if specific is None else specific)
 
 
 def test_render_public_counts_each_group():
     res = {"custom": [result("a", True), result("b", False), result("c", False, False, True)],
-           "sigmahq": [result("a", True), result("b", True), result("c", False, False, True)]}
+           "sigmahq": [result("a", True), result("b", True, specific=False), result("c", False, False, True)]}
     summary, full = render_public(res, manifest())
-    assert "| 내 규칙이 노리는 행위 | 2 | 1 | 2 |" in summary
-    assert "| 전체 | 3 | 1 | 2 |" in summary
-    assert "| 여러 이벤트를 묶어야 보이는 공격 | 1 | 0 | 0 |" in summary
-    assert "| T1/b | ❌ | ✅ R |" in full and "abc123" in full
+    assert "| 내 규칙이 노리는 행위 | 2 | 1 | 1 | 1 | 2 |" in summary
+    assert "| 전체 | 3 | 1 | 1 | 1 | 2 |" in summary
+    assert "| 여러 이벤트를 묶어야 보이는 공격 | 1 | 0 | 0 | 0 | 0 |" in summary
+    assert "| T1/b | ❌ | △ R |" in full and "abc123" in full
 
 
 def test_update_readme_custom_markers(tmp_path):

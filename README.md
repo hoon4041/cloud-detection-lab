@@ -7,7 +7,13 @@
 > matcher, a contextual enrichment step (external/public principals, "key created for someone else"), and
 > run-window ground-truth labels turn this into numbers: per-technique detection, false-positive alerts on
 > scripted benign admin work, log-visibility latency and engine time. Every number in the results table is
-> produced by `python -m cdl report` from collected data; nothing is typed by hand.
+> produced by a script from log data; nothing is typed by hand.
+>
+> **Status:** both rule sets are scored on 54 labeled public CloudTrail datasets (Splunk `attack_data`).
+> The live detonation part is implemented and tested offline but has not been run on AWS yet.
+
+> **진행 상태 (2026-12-23):** 공개 CloudTrail 데이터셋 54개로 규칙을 채점했습니다. 실제 AWS에서 공격을 재현하는
+> 부분은 구현과 오프라인 테스트까지 끝났고, 아직 실행하지 않았습니다.
 
 ## 무엇인가
 
@@ -57,6 +63,7 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
 | `cdl/collector` | `LookupEvents` 수집(중복 제거), 로그 지연 측정, 보강 필드 |
 | `cdl/engine` | Sigma 규칙 로더(지원하지 않는 기능은 이유와 함께 거부), 매칭 엔진, `detect` |
 | `cdl/eval` | 정답 라벨링, 지표, 결과 표 |
+| `cdl/public` | 공개 데이터셋 다운로드(커밋·해시 고정)와 채점 |
 | `cdl/lab` | 잔여 리소스 점검, 커밋 전 비밀 정보 검사 |
 | `rules/custom` | 이 실험실의 규칙 11개 |
 | `rules/sigmahq` | SigmaHQ `rules/cloud/aws/cloudtrail` 고정본(DRL 1.1, 출처는 `SOURCE`) |
@@ -78,6 +85,13 @@ AWS 계정에서 **실제 공격 기법을 재현하고 → CloudTrail 로그를
 .venv\Scripts\python -m cdl report                      # 아래 결과 표를 갱신
 ```
 
+공개 데이터셋 채점은 AWS 계정 없이 됩니다(약 42MB 다운로드, 해시 확인).
+
+```
+.venv\Scripts\python -m cdl fetch-public
+.venv\Scripts\python -m cdl evaluate-public            # results/public.md와 아래 결과 표를 갱신
+```
+
 AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실행합니다. 테스트는 저장된 샘플 로그와
 가짜 AWS 응답만 씁니다.
 
@@ -85,8 +99,46 @@ AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실�
 
 ### 공개 데이터셋으로 검증
 
+Splunk가 공개한 [attack_data](https://github.com/splunk/attack_data)의 CloudTrail 원본 로그로 두 규칙 세트를 채점했습니다.
+
+- **정답을 먼저 정했습니다.** 데이터셋마다 어떤 이벤트가 공격인지 [datasets/public.yaml](datasets/public.yaml)에 적어
+  커밋한 뒤 규칙을 돌렸습니다. 공격이 아닌 배경 이벤트에 울린 경보는 탐지로 세지 않습니다.
+- **결과를 보고 규칙을 고치지 않았습니다.** 아래는 이 데이터를 보기 전에 쓴 규칙의 첫 결과입니다.
+- **"행위 지정" 열은 첫 채점 뒤에 추가했습니다.** SigmaHQ의 `AWS STS AssumeRole Misuse`는 역할로 실행한 이벤트면
+  무엇을 했든 울려서, 모든 경보를 세면 탐지율이 부풀려집니다. 그래서 이벤트 이름을 지정한 규칙이 잡은 경우를 두
+  규칙 세트에 같은 기준으로 따로 셌고, 원래 숫자도 함께 남겼습니다.
+
 <!-- public:start -->
+| 데이터셋 묶음 | 데이터셋 수 | 내 규칙 (행위 지정) | SigmaHQ (행위 지정) | 내 규칙 (모든 경보) | SigmaHQ (모든 경보) |
+|---|---|---|---|---|---|
+| 내 규칙이 노리는 행위 | 9 | 7 | 4 | 7 | 7 |
+| 노리지 않지만 이벤트 하나로 보이는 공격 | 31 | 0 | 9 | 0 | 23 |
+| 여러 이벤트를 묶어야 보이는 공격 | 14 | 2 | 6 | 2 | 11 |
+| 전체 | 54 | 9 | 19 | 9 | 41 |
+
+✅ 행위(eventName)를 지정한 규칙이 공격 이벤트를 잡음 · △ 누가 호출했는지만 보는 규칙이 울림(예: 역할로 실행한 모든 이벤트) · ❌ 울린 규칙 없음
+
+내 규칙이 노리는 행위의 상세 결과:
+
+| 데이터셋 | 내 규칙 | SigmaHQ |
+|---|---|---|
+| T1078/aws_createaccesskey | ✅ Access key created for a different IAM user | ✅ AWS IAM Backdoor Users Keys, AWS STS AssumeRole Misuse |
+| T1078/aws_createloginprofile | ✅ Console password created or changed for a different IAM user | ❌ |
+| T1078/aws_updateloginprofile | ✅ Console password created or changed for a different IAM user | ✅ AWS User Login Profile Was Modified |
+| T1098.003/aws_iam_role_created_with_external_trust | ✅ IAM role trust policy grants an external AWS account | ❌ |
+| T1530/aws_s3_public_bucket | ❌ | △ AWS STS AssumeRole Misuse |
+| T1555.006/aws_anomalous_secrets_manager_batch_retrieval | ✅ Secrets Manager secret value retrieved | △ AWS STS AssumeRole Misuse |
+| T1562.008/put_bucketlifecycle | ✅ S3 lifecycle rule set on a bucket (possible CloudTrail log expiry) | △ AWS STS AssumeRole Misuse |
+| T1562.008/stop_delete_cloudtrail | ✅ CloudTrail logging stopped, deleted or narrowed | ✅ AWS CloudTrail Important Change |
+| T1562.008/update_cloudtrail | ❌ | ✅ AWS CloudTrail Important Change |
 <!-- public:end -->
+
+읽는 법:
+
+- 내 규칙은 노린 행위 9개 중 7개를 잡았습니다. 놓친 것은 `UpdateTrail`로 로깅 설정을 바꾸는 행위와, 버킷 정책이 아니라
+  **ACL**로 버킷을 공개하는 행위입니다.
+- 넓이는 SigmaHQ가 앞섭니다. 내 규칙은 11개라 노리지 않은 공격은 거의 잡지 못합니다.
+- 전체 표와 배경 이벤트에 울린 경보 수는 [results/public.md](results/public.md)에 있습니다.
 
 ### 직접 재현한 공격
 
@@ -96,6 +148,9 @@ AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실�
 
 ## 한계
 
+- **공개 데이터셋 결과는 데이터셋 단위입니다.** 공격 이벤트 중 하나라도 잡으면 탐지로 셉니다. "내 규칙이 노리는 행위"는
+  직접 고른 묶음이라 그 비율을 전체 탐지율로 읽으면 안 됩니다. 배경 이벤트가 정상인지 확인된 데이터가 아니어서
+  오탐률은 잴 수 없고, 로그 지연도 알 수 없습니다.
 - **관리 이벤트만 봅니다.** 무료인 CloudTrail 이벤트 기록(`LookupEvents`)에는 관리 이벤트만 남습니다.
   S3 객체 읽기·삭제 같은 데이터 이벤트를 쓰는 공격은 이 실험실에서 탐지할 수 없습니다.
 - **1단계 기법 범위가 좁습니다.** Stratus의 AWS 기법 중 무료로 실행할 수 있는 15개만 다룹니다.
@@ -110,6 +165,8 @@ AWS 없이 테스트만 돌리려면 `.venv\Scripts\python -m pytest -q`를 실�
   있으므로 중앙값에서 빼고 그 수를 표에 적습니다.
 
 ## 라이선스
+
+공개 데이터셋은 Splunk `attack_data`(Apache-2.0)이며, 로그 원본은 저장소에 넣지 않고 내려받아 씁니다.
 
 `rules/sigmahq`의 규칙은 SigmaHQ의 [Detection Rule License 1.1](rules/sigmahq/LICENSE)을 따르며 수정하지
 않았습니다.

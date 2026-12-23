@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+
+from sigma.conditions import ConditionFieldEqualsValueExpression, ConditionNOT
 
 from cdl.engine.detect import run_detection
 from cdl.engine.rules import LoadedRule, load_rules
@@ -20,10 +24,25 @@ class DatasetResult:
     attack_events_hit: int
     rules_fired: list[str]
     other_alerts: int  # alerts on unlabeled background events: neither detections nor proven false positives
+    specific: bool  # an attack event was hit by a rule that names the action, not only the kind of caller
 
     @property
     def detected(self) -> bool:
         return self.attack_events_hit > 0
+
+
+def names_action(rule: LoadedRule) -> bool:
+    """True if the rule selects on eventName. Rules without it (e.g. "any assumed role") alert on whoever acts,
+    whatever they do, so their hits say little about detecting the attack."""
+
+    def uses_event_name(node) -> bool:
+        if isinstance(node, ConditionNOT):
+            return False
+        if isinstance(node, ConditionFieldEqualsValueExpression):
+            return node.field == "eventName"
+        return any(uses_event_name(a) for a in node.args)
+
+    return any(uses_event_name(t) for t in rule.trees)
 
 
 def evaluate_dataset(ds: Dataset, events: list[dict], rules: list[LoadedRule]) -> DatasetResult:
@@ -32,8 +51,32 @@ def evaluate_dataset(ds: Dataset, events: list[dict], rules: list[LoadedRule]) -
         raise ValueError(f"{ds.id}: attack_events match nothing in the file")
     alerts, _ = run_detection(events, rules)
     hits = [a for a in alerts if a.event_id in attack_ids]
+    action_rules = {r.id for r in rules if names_action(r)}
     return DatasetResult(ds.id, ds.in_scope, ds.needs_correlation, len(attack_ids), len({a.event_id for a in hits}),
-                         sorted({a.rule_title for a in hits}), len(alerts) - len(hits))
+                         sorted({a.rule_title for a in hits}), len(alerts) - len(hits),
+                         any(a.rule_id in action_rules for a in hits))
+
+
+RULESETS = ("custom", "sigmahq")
+
+
+def _evaluate_one(ds: Dataset, data_dir: Path, rules_dir: Path) -> dict[str, DatasetResult]:
+    events = parse_events((data_dir / ds.path).read_text(encoding="utf-8"))
+    return {rs: evaluate_dataset(ds, events, load_rules(rules_dir / rs, rs)[0]) for rs in RULESETS}
+
+
+def evaluate_all(manifest: Manifest, data_dir: Path, rules_dir: Path, *, workers: int = 4) -> dict[str, list[DatasetResult]]:
+    one = partial(_evaluate_one, data_dir=data_dir, rules_dir=rules_dir)
+    if workers == 1:
+        rows = [one(ds) for ds in manifest.datasets]
+    else:
+        # Biggest files first so the slowest ones start together; results go back in manifest order.
+        order = sorted(range(len(manifest.datasets)), key=lambda i: -manifest.datasets[i].bytes)
+        rows = [None] * len(order)
+        with ProcessPoolExecutor(workers) as pool:
+            for i, row in zip(order, pool.map(one, [manifest.datasets[i] for i in order]), strict=True):
+                rows[i] = row
+    return {rs: [row[rs] for row in rows] for rs in RULESETS}
 
 
 GROUPS = [
@@ -45,7 +88,13 @@ GROUPS = [
 
 
 def _cell(r: DatasetResult) -> str:
-    return "✅ " + ", ".join(r.rules_fired) if r.detected else "❌"
+    if not r.detected:
+        return "❌"
+    return ("✅ " if r.specific else "△ ") + ", ".join(r.rules_fired)
+
+
+LEGEND = ("✅ 행위(eventName)를 지정한 규칙이 공격 이벤트를 잡음 · △ 누가 호출했는지만 보는 규칙이 울림"
+          "(예: 역할로 실행한 모든 이벤트) · ❌ 울린 규칙 없음")
 
 
 def _table(custom: list[DatasetResult], sigma: list[DatasetResult], keep) -> list[str]:
@@ -56,13 +105,15 @@ def _table(custom: list[DatasetResult], sigma: list[DatasetResult], keep) -> lis
 def render_public(results: dict[str, list[DatasetResult]], manifest: Manifest) -> tuple[str, str]:
     """(README block, full report)"""
     custom, sigma = results["custom"], results["sigmahq"]
-    summary = ["| 데이터셋 묶음 | 데이터셋 수 | 내 규칙이 탐지 | SigmaHQ가 탐지 |", "|---|---|---|---|"]
+    summary = ["| 데이터셋 묶음 | 데이터셋 수 | 내 규칙 (행위 지정) | SigmaHQ (행위 지정) | 내 규칙 (모든 경보) | SigmaHQ (모든 경보) |",
+               "|---|---|---|---|---|---|"]
     for name, keep in GROUPS:
         cs, ss = [r for r in custom if keep(r)], [r for r in sigma if keep(r)]
-        summary.append(f"| {name} | {len(cs)} | {sum(r.detected for r in cs)} | {sum(r.detected for r in ss)} |")
+        summary.append(f"| {name} | {len(cs)} | {sum(r.specific for r in cs)} | {sum(r.specific for r in ss)} "
+                       f"| {sum(r.detected for r in cs)} | {sum(r.detected for r in ss)} |")
     head = "\n".join(summary)
-    readme = head + "\n\n내 규칙이 노리는 행위의 상세 결과:\n\n" + "\n".join(_table(custom, sigma, GROUPS[0][1])) + "\n"
-    full = [f"출처: {manifest.repository} (커밋 `{manifest.commit}`, {manifest.license})", "", head]
+    readme = head + "\n\n" + LEGEND + "\n\n내 규칙이 노리는 행위의 상세 결과:\n\n" + "\n".join(_table(custom, sigma, GROUPS[0][1])) + "\n"
+    full = [f"출처: {manifest.repository} (커밋 `{manifest.commit}`, {manifest.license})", "", head, "", LEGEND]
     for name, keep in GROUPS[:3]:
         full += ["", f"## {name}", "", *_table(custom, sigma, keep)]
     full += ["", "## 정답이 아닌 이벤트에 울린 경보", "",
@@ -81,16 +132,12 @@ def register(sub) -> None:
 
 def _cli(args) -> int:
     m = load_manifest()
-    rules = {rs: load_rules(Path("rules") / rs, rs)[0] for rs in ("custom", "sigmahq")}
-    results: dict[str, list[DatasetResult]] = {rs: [] for rs in rules}
-    for ds in m.datasets:
-        events = parse_events((DEST / ds.path).read_text(encoding="utf-8"))
-        for rs, loaded in rules.items():
-            results[rs].append(evaluate_dataset(ds, events, loaded))
+    results = evaluate_all(m, DEST, Path("rules"))
     readme, full = render_public(results, m)
     Path("results").mkdir(exist_ok=True)
     Path("results/public.md").write_text("# 공개 데이터셋 결과\n\n" + full, encoding="utf-8", newline="\n")
     update_readme(Path("README.md"), readme, "public")
     for rs, res in results.items():
-        print(f"{rs}: {sum(r.detected for r in res)}/{len(res)} datasets detected")
+        print(f"{rs}: {sum(r.specific for r in res)}/{len(res)} by action-specific rules, "
+              f"{sum(r.detected for r in res)} counting every alert")
     return 0

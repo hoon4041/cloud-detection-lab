@@ -158,8 +158,8 @@ Splunk가 공개한 [attack_data](https://github.com/splunk/attack_data)의 Clou
   - `s3_bucket_acl_public`: ACL로 버킷을 공개하면 울립니다. CloudTrail에 ACL이 기록되는 모양이 여러 가지라, 보강 필드
     `cdl.acl_is_public`이 이름·헤더·정책 형태를 모두 확인합니다. 비공개 ACL과 로그 전달용 ACL에는 울리지 않습니다.
   - `cloudtrail_trail_updated`: `UpdateTrail`을 **중간 등급의 검토용 경보**로 올립니다. 공개 데이터의 해당 이벤트는
-    로깅을 오히려 넓힌 변경이었습니다. 이벤트에 이전 설정이 없어 나쁜 변경인지 구분할 수 없으므로, 높은 등급인 "로깅
-    무력화" 규칙에 넣지 않았습니다.
+    모든 리전과 글로벌 서비스 이벤트를 기록하도록 설정한 요청이라, 요청 값만 보면 해로워 보이지 않습니다. 이벤트에
+    이전 설정이 없어 나쁜 변경인지 구분할 수 없으므로, 높은 등급인 "로깅 무력화" 규칙에 넣지 않았습니다.
 - 넓이는 SigmaHQ가 앞섭니다. 내 규칙은 13개라 노리지 않은 공격은 거의 잡지 못합니다.
 - 전체 표와 배경 이벤트에 울린 경보 수는 [results/public.md](results/public.md)에 있습니다.
 

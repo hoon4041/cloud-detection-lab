@@ -7,7 +7,8 @@ import pytest
 from cdl.engine.rules import load_rules
 from cdl.eval.report import update_readme
 from cdl.public.data import Dataset, Manifest, fetch, load_manifest, parse_events
-from cdl.public.evaluate import DatasetResult, evaluate_all, evaluate_dataset, names_action, render_public
+from cdl.public.evaluate import (DatasetResult, evaluate_all, evaluate_dataset, load_baseline, names_action, render_comparison,
+                                 render_public, save_baseline)
 
 CUSTOM, _ = load_rules(Path("rules/custom"), "custom")
 ACTOR = {"type": "IAMUser", "userName": "a", "arn": "arn:aws:iam::123456789012:user/a"}
@@ -135,3 +136,21 @@ def test_update_readme_custom_markers(tmp_path):
     update_readme(p, "NEW", "public")
     t = p.read_text(encoding="utf-8")
     assert "keep" in t and "old" not in t and "<!-- public:start -->\nNEW\n<!-- public:end -->" in t
+
+
+def test_baseline_roundtrip_and_before_after_table(tmp_path):
+    before = [result("a", True), result("b", False), result("c", False, False, True)]
+    after = [result("a", True), result("b", True), result("c", False, False, True)]
+    path = tmp_path / "base.json"
+    save_baseline(path, before, rule_count=11)
+    table = render_comparison(load_baseline(path), after, rule_count=13)
+    assert "| 규칙 수 | 11 | 13 |" in table
+    assert "| 내 규칙이 노리는 행위 (데이터셋 2개) | 1 | 2 |" in table
+    assert "| 전체 (데이터셋 3개) | 1 | 2 |" in table
+    assert "새로 잡은 데이터셋: T1/b" in table and "더 이상 못 잡는 데이터셋: 없음" in table
+
+
+def test_comparison_reports_regressions(tmp_path):
+    path = tmp_path / "base.json"
+    save_baseline(path, [result("a", True)], rule_count=1)
+    assert "더 이상 못 잡는 데이터셋: T1/a" in render_comparison(load_baseline(path), [result("a", False)], rule_count=1)

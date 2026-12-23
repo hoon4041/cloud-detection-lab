@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
 
@@ -125,15 +126,56 @@ def render_public(results: dict[str, list[DatasetResult]], manifest: Manifest) -
     return readme, "\n".join(full) + "\n"
 
 
+BASELINE = Path("results/public_baseline.json")  # custom rules as first scored, before they were tuned on this data
+
+
+def save_baseline(path: Path, custom: list[DatasetResult], *, rule_count: int) -> None:
+    Path(path).parent.mkdir(exist_ok=True)
+    data = {"rules": rule_count, "results": [asdict(r) for r in custom]}
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def load_baseline(path: Path) -> tuple[int, list[DatasetResult]]:
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    return d["rules"], [DatasetResult(**r) for r in d["results"]]
+
+
+def render_comparison(baseline: tuple[int, list[DatasetResult]], after: list[DatasetResult], *, rule_count: int) -> str:
+    before_count, before = baseline
+    out = ["| 내 규칙 | 고치기 전 | 고친 후 |", "|---|---|---|", f"| 규칙 수 | {before_count} | {rule_count} |"]
+    for name, keep in GROUPS:
+        b, a = [r for r in before if keep(r)], [r for r in after if keep(r)]
+        out.append(f"| {name} (데이터셋 {len(a)}개) | {sum(r.specific for r in b)} | {sum(r.specific for r in a)} |")
+    out.append(f"| 정답이 아닌 이벤트에 울린 경보 | {sum(r.other_alerts for r in before)} | {sum(r.other_alerts for r in after)} |")
+    was, now = {r.id for r in before if r.specific}, {r.id for r in after if r.specific}
+    out += ["", f"- 새로 잡은 데이터셋: {', '.join(sorted(now - was)) or '없음'}",
+            f"- 더 이상 못 잡는 데이터셋: {', '.join(sorted(was - now)) or '없음'}"]
+    return "\n".join(out)
+
+
 def register(sub) -> None:
     p = sub.add_parser("evaluate-public", help="score both rule sets on data/public and update the README")
+    p.add_argument("--save-baseline", action="store_true",
+                   help="only store the custom results as the 'before tuning' baseline")
     p.set_defaults(func=_cli)
 
 
 def _cli(args) -> int:
     m = load_manifest()
     results = evaluate_all(m, DEST, Path("rules"))
+    rule_count = len(load_rules(Path("rules/custom"), "custom")[0])
+    if args.save_baseline:
+        if BASELINE.exists():
+            print(f"{BASELINE} already exists; delete it first if you really want a new baseline")
+            return 1
+        save_baseline(BASELINE, results["custom"], rule_count=rule_count)
+        print(f"wrote {BASELINE}")
+        return 0
     readme, full = render_public(results, m)
+    if BASELINE.exists():
+        comparison = render_comparison(load_baseline(BASELINE), results["custom"], rule_count=rule_count)
+        readme = f"#### 규칙을 고치기 전과 후\n\n{comparison}\n\n#### 현재 규칙과 SigmaHQ 비교\n\n{readme}"
+        full += f"\n## 규칙을 고치기 전과 후\n\n{comparison}\n"
     Path("results").mkdir(exist_ok=True)
     Path("results/public.md").write_text("# 공개 데이터셋 결과\n\n" + full, encoding="utf-8", newline="\n")
     update_readme(Path("README.md"), readme, "public")

@@ -1,0 +1,17 @@
+title: Repeated failed SSH logins
+id: a5aa83f8-2f55-4675-9283-b0ecb0630283
+name: ssh_failures_before_login
+status: experimental
+description: >-
+  Building block, never alerts on its own. A lower bar than ssh_brute_force, used only when a login follows.
+author: cloud-detection-lab
+date: 2026-12-24
+correlation:
+  type: event_count
+  rules:
+    - ssh_failure
+  group-by:
+    - src
+  timespan: 1h
+  condition:
+    gte: 5

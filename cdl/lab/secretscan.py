@@ -1,7 +1,8 @@
-"""Find AWS secrets and account IDs before they are committed."""
+"""Find AWS secrets, account IDs and IP addresses before they are committed."""
 
 from __future__ import annotations
 
+import ipaddress
 import re
 import subprocess
 import sys
@@ -21,6 +22,26 @@ REPEATED_DIGITS = re.compile(r"(\d)\1{11}")
 UUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 
+IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)")
+IPV6 = re.compile(r"(?<![\w:.])[0-9A-Fa-f:]{2,}(?![\w:])")
+DOCUMENTATION_NETS = [ipaddress.ip_network(n) for n in
+                      ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32")]
+
+
+def _ip_addresses(text: str) -> list[str]:
+    found = []
+    # "::" and "a::b" are common in code, so an IPv6 address needs at least three written groups.
+    candidates = IPV4.findall(text) + [c for c in IPV6.findall(text) if len([g for g in c.split(":") if g]) >= 3]
+    for value in candidates:
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            continue
+        if not any(ip in net for net in DOCUMENTATION_NETS):
+            found.append(value)
+    return found
+
+
 def scan_text(text: str) -> list[str]:
     text = UUID.sub("<uuid>", text)  # a UUID's last group can be 12 digits
     found = []
@@ -30,6 +51,7 @@ def scan_text(text: str) -> list[str]:
             if value in ALLOWED or REPEATED_DIGITS.fullmatch(value):
                 continue
             found.append(f"{label}: {value[:6]}...")
+    found += [f"ip address: {value[:6]}..." for value in _ip_addresses(text)]
     return found
 
 

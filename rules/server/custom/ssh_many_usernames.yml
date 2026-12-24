@@ -1,0 +1,25 @@
+title: SSH login attempts with many user names
+id: e5ad6257-5db5-453a-a818-0fd2c62ad4f6
+name: ssh_many_usernames
+status: experimental
+description: >-
+  One source tries five or more common user names within ten minutes. Uncommon names are hidden by the sanitizer, so
+  the real number can be higher.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+correlation:
+  type: value_count
+  rules:
+    - ssh_failure_common_name
+  group-by:
+    - src
+  timespan: 10m
+  condition:
+    field: user
+    gte: 5
+falsepositives:
+  - Several people behind one address mistyping different accounts
+level: medium

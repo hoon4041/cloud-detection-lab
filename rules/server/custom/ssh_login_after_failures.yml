@@ -1,0 +1,25 @@
+title: SSH password login after repeated failures
+id: d0bc8142-668c-4366-98d6-8d00a4cef6f3
+name: ssh_login_after_failures
+status: experimental
+description: >-
+  Five or more failures from one source within an hour, then a successful password login from it within the next
+  hour. The guess may have worked.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.credential-access
+  - attack.initial-access
+  - attack.t1110
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - ssh_failures_before_login
+    - ssh_password_login
+  group-by:
+    - src
+  timespan: 1h
+falsepositives:
+  - A person who forgot the password and finally remembered it
+level: high

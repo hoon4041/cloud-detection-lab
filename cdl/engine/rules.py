@@ -49,6 +49,11 @@ def _unsupported(rule: SigmaRule, trees: list) -> str | None:
     ls = rule.logsource
     if (ls.product, ls.service) != ("aws", "cloudtrail"):
         return f"logsource {ls.product}/{ls.service} is not aws/cloudtrail"
+    return unsupported_feature(rule, trees)
+
+
+def unsupported_feature(rule: SigmaRule, trees: list) -> str | None:
+    """Why the matcher cannot evaluate this rule, whatever log it is written for."""
     for det in rule.detection.detections.values():
         for item in getattr(det, "detection_items", []):
             for mod in getattr(item, "modifiers", []):

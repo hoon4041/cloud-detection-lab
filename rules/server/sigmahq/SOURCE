@@ -1,0 +1,7 @@
+repository: https://github.com/SigmaHQ/sigma
+path: rules/linux/builtin/sshd
+path: rules/web/webserver_generic
+commit: 5ba74f214919cf937f1f1c37ea0044940913eca0
+fetched: 2026-12-24
+files: 14
+license: Detection Rule License (DRL) 1.1 - see LICENSE in this folder; rules are unmodified

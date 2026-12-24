@@ -1,0 +1,25 @@
+title: Web path scan from one source
+id: e84fef1e-ba51-40dd-84fe-a82a9223e414
+name: web_scan
+status: experimental
+description: >-
+  One source asks for twenty or more different missing pages within five minutes.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+correlation:
+  type: value_count
+  rules:
+    - web_not_found
+  group-by:
+    - src
+  timespan: 5m
+  condition:
+    field: cs-uri-stem
+    gte: 20
+falsepositives:
+  - Search engine crawlers after many pages were removed
+  - A broken release with many missing files
+level: medium

@@ -460,7 +460,7 @@ def test_condition_not_and_one_of():
     assert not rule_matches(r, ev(eventName="CreateAccessKey", cdl={"target_is_self": True}))
 
 def test_unsupported_modifier_rejected(tmp_path):
-    write_rule(tmp_path, "x.yml", "sourceIPAddress|cidr: 10.0.0.0/8")
+    write_rule(tmp_path, "x.yml", "sourceIPAddress|cidr: 192.0.2.0/24")
     loaded, rejected = load_rules(tmp_path, "custom")
     assert loaded == [] and "cidr" in rejected[0].reason
 

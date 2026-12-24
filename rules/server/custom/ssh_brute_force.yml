@@ -1,0 +1,23 @@
+title: SSH brute force from one source
+id: 64a79315-72a5-4870-ab1b-5b8685f2d5dc
+name: ssh_brute_force
+status: experimental
+description: >-
+  Twenty or more failed SSH logins from one source within five minutes.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - ssh_failure
+  group-by:
+    - src
+  timespan: 5m
+  condition:
+    gte: 20
+falsepositives:
+  - A script or tool of the operator with an outdated password or key
+level: medium

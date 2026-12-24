@@ -1,0 +1,25 @@
+title: Web scan followed by SSH attempts
+id: dfc4fbfd-332c-4359-b397-8fc9346d5398
+name: web_scan_then_ssh
+status: experimental
+description: >-
+  A source that scanned the web server fails an SSH login within the next hour, so it is probing the host and not
+  only the site.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.reconnaissance
+  - attack.credential-access
+  - attack.t1595
+  - attack.t1110
+correlation:
+  type: temporal_ordered
+  rules:
+    - web_scan
+    - ssh_failure
+  group-by:
+    - src
+  timespan: 1h
+falsepositives:
+  - Authorised security scans
+level: medium

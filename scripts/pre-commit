@@ -1,5 +1,5 @@
 #!/bin/sh
-# Block commits that contain AWS keys or account IDs.
+# Block commits that contain AWS keys, account IDs or IP addresses.
 PY=.venv/Scripts/python
 [ -x "$PY" ] || PY=.venv/bin/python
 [ -x "$PY" ] || PY=python

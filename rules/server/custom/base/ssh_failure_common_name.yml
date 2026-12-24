@@ -1,0 +1,18 @@
+title: Failed SSH login with a common user name
+id: bcf07e97-09b9-496c-a779-e812a20389fa
+name: ssh_failure_common_name
+status: experimental
+description: >-
+  Building block, never alerts on its own. The sanitizer replaces every uncommon name with <other>, so those cannot
+  be told apart and are left out.
+author: cloud-detection-lab
+date: 2026-12-24
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    outcome: failure
+  hidden_name:
+    user: '<other>'
+  condition: selection and not hidden_name

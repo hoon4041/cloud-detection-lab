@@ -1,0 +1,14 @@
+title: Request for a missing page
+id: 3e07e000-afe2-4d85-a672-0b9fe511fee0
+name: web_not_found
+status: experimental
+description: >-
+  Building block, never alerts on its own.
+author: cloud-detection-lab
+date: 2026-12-24
+logsource:
+  category: webserver
+detection:
+  selection:
+    sc-status: 404
+  condition: selection

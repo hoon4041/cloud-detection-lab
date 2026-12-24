@@ -1,0 +1,49 @@
+title: Sensitive path answered with 200
+id: 387eb402-02d4-4a0f-b73d-5bd6d298e6d7
+name: web_sensitive_path_ok
+status: experimental
+description: >-
+  A sensitive path returned a page. Either the file is exposed or the site answers 200 to everything.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  path:
+    cs-uri-stem|contains:
+      - /.env
+      - /.git/
+      - /.aws/
+      - /.ssh/
+      - /.svn/
+      - /.htpasswd
+      - /.DS_Store
+      - /wp-login.php
+      - /wp-config.php
+      - /xmlrpc.php
+      - /phpmyadmin
+      - /phpinfo.php
+      - /actuator/env
+      - /actuator/heapdump
+      - /server-status
+      - /cgi-bin/
+      - /vendor/phpunit/
+      - /boaform/
+      - /HNAP1
+      - /id_rsa
+      - /backup.sql
+      - /dump.sql
+      - /solr/admin
+      - /manager/html
+      - /telescope/requests
+      - /etc/passwd
+  success:
+    sc-status: 200
+  condition: path and success
+falsepositives:
+  - Single-page apps that answer every unknown path with their start page and status 200
+  - Services that really use one of these paths
+level: high

@@ -1,0 +1,15 @@
+title: Failed SSH login
+id: a007a54e-0fea-4270-adc4-dd27fab61aea
+name: ssh_failure
+status: experimental
+description: >-
+  Building block, never alerts on its own. One event per failed or abandoned login attempt.
+author: cloud-detection-lab
+date: 2026-12-24
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    outcome: failure
+  condition: selection

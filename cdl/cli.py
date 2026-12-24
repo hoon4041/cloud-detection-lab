@@ -16,6 +16,8 @@ COMMAND_MODULES: list[str] = [
     "cdl.eval.report",
     "cdl.public.data",
     "cdl.public.evaluate",
+    "cdl.server.detect",
+    "cdl.server.review",
 ]
 
 

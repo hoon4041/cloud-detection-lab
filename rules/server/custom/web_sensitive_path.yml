@@ -1,0 +1,47 @@
+title: Request for a sensitive path
+id: 8010dd07-56b5-4254-bfc2-5636ac4d92ce
+name: web_sensitive_path
+status: experimental
+description: >-
+  Someone asks for files or admin pages that leak secrets when exposed. On an internet-facing server this is
+  constant background noise, hence the low level.
+author: cloud-detection-lab
+date: 2026-12-24
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  path:
+    cs-uri-stem|contains:
+      - /.env
+      - /.git/
+      - /.aws/
+      - /.ssh/
+      - /.svn/
+      - /.htpasswd
+      - /.DS_Store
+      - /wp-login.php
+      - /wp-config.php
+      - /xmlrpc.php
+      - /phpmyadmin
+      - /phpinfo.php
+      - /actuator/env
+      - /actuator/heapdump
+      - /server-status
+      - /cgi-bin/
+      - /vendor/phpunit/
+      - /boaform/
+      - /HNAP1
+      - /id_rsa
+      - /backup.sql
+      - /dump.sql
+      - /solr/admin
+      - /manager/html
+      - /telescope/requests
+      - /etc/passwd
+  condition: path
+falsepositives:
+  - Services that really use one of these paths
+level: low
